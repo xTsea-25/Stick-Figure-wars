@@ -123,7 +123,7 @@ const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'
 function jump(n){const p=players[n];if(p.jump===0)p.jumpV=0.22}
 const projectiles=[];
 function updateHud(n){const p=players[n];document.getElementById(n+'Text').textContent=Math.max(0,Math.ceil(p.hp));document.getElementById(n+'Bar').style.width=Math.max(0,p.hp)+'%';}
-function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=12;
+function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=18;
  if(p.root.position.distanceTo(other.root.position)<2.9){other.hp=Math.max(0,other.hp-(p.gearKind==='hammer'?18:12));updateHud(n==='red'?'blue':'red');}}
 function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;
  const arrowGroup=new THREE.Group();
@@ -160,7 +160,7 @@ function update(){
 }
 let tick=0;
 function animate(){requestAnimationFrame(animate);update();tick+=.12;
- for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8-(p.hitTime>0?1.8:0);p.arms[1].rotation.x=wave*.8;p.gear.rotation.x=p.hitTime>0?-.65:0}
+ for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;const slash=p.hitTime>0?1-p.hitTime/18:0;const slashAngle=p.hitTime>0?(-1.15+slash*2.3):0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8;p.arms[1].rotation.x=wave*.8;p.arms[1].rotation.y=slashAngle;p.arms[1].rotation.z=p.hitTime>0?-.18:0;p.gear.rotation.y=slashAngle;p.gear.rotation.x=p.hitTime>0?-.22:0}
  renderer.render(scene,camera);
 }
 document.getElementById('reset').addEventListener('click',()=>{players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}});
