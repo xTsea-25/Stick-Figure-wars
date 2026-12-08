@@ -1,14 +1,163 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stick Figure Wars</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stick Figure Wars</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101827;color:white;font-family:system-ui,sans-serif;text-align:center}header{padding:18px 12px}h1{margin:0;font-size:clamp(25px,5vw,42px)}p{color:#cbd5e1}main{max-width:1000px;margin:auto;padding:10px}canvas{display:block;width:100%;height:auto;background:#a9ddf5;border:3px solid #dbeafe;border-radius:14px}.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:14px}button{font-size:17px;font-weight:700;padding:12px 22px;border:0;border-radius:10px;background:#2563eb;color:white}
-</style></head><body><header><h1>STICK FIGURE WARS</h1><p>Red Team vs Blue Team</p></header><main>
-<canvas id="arena" width="960" height="500"></canvas><div class="controls"><button id="walk">Start / stop walking</button><button id="reset">Reset fighters</button></div><p>First battlefield prototype</p></main>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: #101827; color: #f8fafc;
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  }
+  header { padding: 18px 12px 8px; text-align: center; }
+  h1 { margin: 0; font-size: clamp(26px, 5vw, 42px); letter-spacing: 1px; }
+  header p { margin: 6px 0; color: #cbd5e1; }
+  main { width: min(100%, 1040px); margin: auto; padding: 10px 14px 24px; }
+  .arena {
+    overflow: hidden; border: 3px solid #dbeafe; border-radius: 16px;
+    background: #8fd0ef; box-shadow: 0 12px 36px #0005;
+  }
+  canvas { display: block; width: 100%; height: auto; }
+  .controls { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 14px 0 8px; }
+  button {
+    border: 0; border-radius: 10px; padding: 12px 20px;
+    background: #2563eb; color: white; font-size: 16px; font-weight: 700;
+  }
+  button.secondary { background: #475569; }
+  button:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
+  .note { text-align: center; color: #cbd5e1; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>STICK FIGURE WARS</h1>
+  <p>RED TEAM vs BLUE TEAM</p>
+</header>
+<main>
+  <div class="arena">
+    <canvas id="arena" width="960" height="540" role="img" aria-label="A red stick figure and a blue stick figure standing on a grassy battlefield."></canvas>
+  </div>
+  <div class="controls">
+    <button id="walk" type="button">Start walking</button>
+    <button id="reset" class="secondary" type="button">Reset</button>
+  </div>
+  <p class="note">Character test — next we'll add movement across the field.</p>
+</main>
 <script>
-const c=document.getElementById('arena'),ctx=c.getContext('2d');let moving=false,t=0;
-function line(a,b,d,e,color,w=11){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(d,e);ctx.stroke()}
-function fighter(x,color,phase){const s=moving?Math.sin(t+phase)*20:0;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,205,24,0,Math.PI*2);ctx.fill();line(x,230,x,320,color,14);line(x,250,x-35-s,285,color,11);line(x,250,x+35+s,285,color,11);line(x,318,x-25+s,365,color,12);line(x,318,x+25-s,365,color,12)}
-function draw(){ctx.clearRect(0,0,960,500);let g=ctx.createLinearGradient(0,0,0,500);g.addColorStop(0,'#7dc9ef');g.addColorStop(1,'#e5f5ff');ctx.fillStyle=g;ctx.fillRect(0,0,960,500);ctx.fillStyle='#fff0ad';ctx.beginPath();ctx.arc(820,80,40,0,7);ctx.fill();ctx.fillStyle='#78bd65';ctx.fillRect(0,375,960,125);ctx.fillStyle='#4d963f';ctx.fillRect(0,375,960,10);ctx.font='bold 24px system-ui';ctx.fillStyle='#203047';ctx.textAlign='center';ctx.fillText('RED TEAM',250,55);ctx.fillText('BLUE TEAM',710,55);fighter(250,'#e53935',0);fighter(710,'#2463eb',Math.PI);ctx.fillStyle='#263548';ctx.font='18px system-ui';ctx.fillText('BATTLEFIELD',480,455)}
-function loop(){if(moving)t+=.12;draw();requestAnimationFrame(loop)}loop();
-document.getElementById('walk').onclick=()=>moving=!moving;document.getElementById('reset').onclick=()=>{moving=false;t=0};
-</script></body></html>
+(() => {
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const walkButton = document.getElementById('walk');
+  let walking = false;
+  let time = 0;
+
+  function strokeLine(x1, y1, x2, y2, color, width = 12) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  function drawFighter(x, color, phase) {
+    const swing = walking ? Math.sin(time + phase) * 18 : 0;
+    const liftA = walking ? Math.max(0, Math.sin(time + phase)) * 10 : 0;
+    const liftB = walking ? Math.max(0, -Math.sin(time + phase)) * 10 : 0;
+    const headY = 220 - (walking ? Math.abs(Math.sin(time + phase)) * 3 : 0);
+
+    // Legs are drawn first so the body joins them cleanly.
+    strokeLine(x, 330, x - 25 + swing, 385 - liftA, color, 15);
+    strokeLine(x - 25 + swing, 385 - liftA, x - 38 + swing, 414 - liftA, color, 13);
+    strokeLine(x, 330, x + 25 - swing, 385 - liftB, color, 15);
+    strokeLine(x + 25 - swing, 385 - liftB, x + 38 - swing, 414 - liftB, color, 13);
+    strokeLine(x - 38 + swing, 414 - liftA, x - 10 + swing, 414 - liftA, '#263449', 10);
+    strokeLine(x + 38 - swing, 414 - liftB, x + 66 - swing, 414 - liftB, '#263449', 10);
+
+    // Arms swing opposite the legs.
+    strokeLine(x, 265, x - 36 - swing * 0.7, 300 + swing * 0.25, color, 13);
+    strokeLine(x - 36 - swing * 0.7, 300 + swing * 0.25, x - 43 - swing * 0.7, 326 + swing * 0.25, color, 11);
+    strokeLine(x, 265, x + 36 + swing * 0.7, 300 - swing * 0.25, color, 13);
+    strokeLine(x + 36 + swing * 0.7, 300 - swing * 0.25, x + 43 + swing * 0.7, 326 - swing * 0.25, color, 11);
+
+    // Torso, neck, and round head.
+    strokeLine(x, headY + 29, x, 333, color, 17);
+    ctx.beginPath();
+    ctx.arc(x, headY, 27, 0, Math.PI * 2);
+    ctx.fillStyle = '#f2c9a5';
+    ctx.fill();
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+
+    // Simple eyes make the faces readable.
+    ctx.fillStyle = '#263449';
+    ctx.beginPath();
+    ctx.arc(x - 9, headY - 2, 3, 0, Math.PI * 2);
+    ctx.arc(x + 9, headY - 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawScene() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const sky = ctx.createLinearGradient(0, 0, 0, 540);
+    sky.addColorStop(0, '#79c5ed');
+    sky.addColorStop(1, '#e8f7ff');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 960, 540);
+
+    // Clouds and sun.
+    ctx.fillStyle = '#fff2b3';
+    ctx.beginPath(); ctx.arc(820, 92, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    [[145,105],[600,130]].forEach(([x,y]) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 23, 0, Math.PI * 2);
+      ctx.arc(x + 27, y - 10, 29, 0, Math.PI * 2);
+      ctx.arc(x + 57, y, 22, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Ground and horizon.
+    ctx.fillStyle = '#7cbd61'; ctx.fillRect(0, 435, 960, 105);
+    ctx.fillStyle = '#4e963e'; ctx.fillRect(0, 435, 960, 10);
+    ctx.fillStyle = '#6aaa51';
+    for (let i = 0; i < 32; i++) {
+      const x = i * 32 + 8;
+      ctx.fillRect(x, 465 + (i % 3) * 12, 18, 4);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 25px system-ui';
+    ctx.fillStyle = '#9f2020'; ctx.fillText('RED TEAM', 250, 55);
+    ctx.fillStyle = '#1746a0'; ctx.fillText('BLUE TEAM', 710, 55);
+
+    drawFighter(250, '#df3038', 0);
+    drawFighter(710, '#2563df', Math.PI);
+  }
+
+  function animate() {
+    if (walking) time += 0.12;
+    drawScene();
+    requestAnimationFrame(animate);
+  }
+
+  walkButton.addEventListener('click', () => {
+    walking = !walking;
+    walkButton.textContent = walking ? 'Stop walking' : 'Start walking';
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    walking = false;
+    time = 0;
+    walkButton.textContent = 'Start walking';
+  });
+
+  drawScene();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
