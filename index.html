@@ -6,7 +6,9 @@
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101827;color:#f8fafc;font-family:system-ui,sans-serif;touch-action:manipulation}
 header{text-align:center;padding:14px 10px 6px}h1{margin:0;font-size:clamp(25px,5vw,40px)}header p{margin:4px;color:#cbd5e1}
-main{width:min(100%,1040px);margin:auto;padding:8px 12px 22px}.arena{overflow:hidden;border:3px solid #dbeafe;border-radius:15px;background:#8fd0ef}
+main{width:min(100%,1040px);margin:auto;padding:8px 12px 22px}.arena{position:relative;overflow:hidden;border:3px solid #dbeafe;border-radius:15px;background:#8fd0ef}
+#endScreen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;background:rgba(8,15,28,.82);z-index:5;padding:20px}
+#endScreen.show{display:flex}#endTitle{font-size:clamp(34px,8vw,68px);font-weight:1000;letter-spacing:2px;text-shadow:0 4px 14px #000}#endReward{font-size:clamp(17px,3vw,25px);font-weight:800;color:#facc15}#playAgain{padding:12px 24px;background:#2563eb;font-size:17px}
 canvas{display:block;width:100%;height:auto;touch-action:none}.hud{display:flex;justify-content:space-between;gap:16px;padding:12px 4px 4px}
 .team{width:46%;font-weight:800}.red{color:#ff7777}.blue{color:#78aaff;text-align:right}
 .health{height:16px;margin-top:5px;background:#334155;border:2px solid #64748b;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#22c55e}
@@ -38,6 +40,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const arena = document.querySelector('.arena');
 arena.innerHTML = '<div id="world" style="width:100%;aspect-ratio:16/9;min-height:260px;touch-action:none"></div>';
 const host = document.getElementById('world');
+host.insertAdjacentHTML('afterend','<div id="endScreen"><div id="endTitle"></div><div id="endReward"></div><button id="playAgain">PLAY AGAIN</button></div>');
+const endScreen=document.getElementById('endScreen');
+let gameOver=false;
+function finishGame(winner){if(gameOver)return;gameOver=true;const title=document.getElementById('endTitle'),reward=document.getElementById('endReward');if(winner==='red'){title.textContent='YOU WIN!';title.style.color='#fde047';reward.textContent='🏆 REWARD: 100 GOLD COINS';}else{title.textContent='YOU LOSE';title.style.color='#fb7185';reward.textContent='GOOD FIGHT! TRY AGAIN';}endScreen.classList.add('show');}
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bc8d9);
 scene.fog = new THREE.Fog(0x9bc8d9, 24, 62);
@@ -139,7 +145,7 @@ function jump(n){const p=players[n];if(p.jump===0)p.jumpV=0.22}
 const projectiles=[];
 function updateHud(n){const p=players[n];document.getElementById(n+'Text').textContent=Math.max(0,Math.ceil(p.hp));document.getElementById(n+'Bar').style.width=Math.max(0,p.hp)+'%';}
 function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=18;
- if(p.root.position.distanceTo(other.root.position)<2.9){other.hp=Math.max(0,other.hp-(p.gearKind==='hammer'?18:12));updateHud(n==='red'?'blue':'red');}}
+ if(p.root.position.distanceTo(other.root.position)<2.9){other.hp=Math.max(0,other.hp-(p.gearKind==='hammer'?18:12));updateHud(n==='red'?'blue':'red');if(other.hp<=0)finishGame(n);}}
 function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;
  const arrowGroup=new THREE.Group();
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.9,8),material(0x8b5a2b));shaft.rotation.x=Math.PI/2;shaft.position.z=.05;arrowGroup.add(shaft);
@@ -164,6 +170,7 @@ document.querySelectorAll('[data-hit]').forEach(b=>b.addEventListener('pointerdo
 document.querySelectorAll('[data-throw]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwThing(b.dataset.throw)}));
 document.querySelectorAll('[data-gear]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const p=players[b.dataset.gear];p.gearKind=b.dataset.kind;p.buildGear(p.gearKind)}));
 function update(){
+ if(gameOver)return;
  // Blue is controlled by the computer: it follows Red and attacks when close.
  const blue=players.blue,red=players.red;
  const aiX=red.root.position.x-blue.root.position.x,aiZ=red.root.position.z-blue.root.position.z;
@@ -192,7 +199,9 @@ function animate(){requestAnimationFrame(animate);update();tick+=.12;
  for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;const phase=p.hitTime>0?1-p.hitTime/18:0;const chop=phase<.68?phase/.68:1-(phase-.68)/.32;const chopAngle=p.hitTime>0?(-.28+Math.max(0,chop)*2.25):0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8;p.arms[1].rotation.x=wave*.8;p.arms[1].rotation.y=0;p.arms[1].rotation.z=0;p.gear.rotation.set(chopAngle,0,0);p.arms[0].rotation.z=p.hitTime>0?.12:0}
  renderer.render(scene,camera);
 }
-document.getElementById('reset').addEventListener('click',()=>{players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}});
+function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
+document.getElementById('reset').addEventListener('click',resetGame);
+document.getElementById('playAgain').addEventListener('click',resetGame);
 animate();
 </script>
 </body></html>
