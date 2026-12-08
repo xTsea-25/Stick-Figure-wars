@@ -94,12 +94,14 @@ function makeFighter(color,x,z){
   const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.43),dark);foot.position.set(side*.04,-1.02,.22);foot.castShadow=true;hip.add(foot);
   legs.push(hip);
  }
- const gear=new THREE.Group();root.add(gear);
+ const gear=new THREE.Group();arms[1].add(gear);gear.position.set(.10,-.86,.12);
+ const shieldGear=new THREE.Group();arms[0].add(shieldGear);shieldGear.position.set(-.08,-.84,.12);
  const swordMat=material(0xdce7ee,.35),goldMat=material(0xe2ad42,.45),shieldMat=material(color,.55),woodMat=material(0x79502d);
  function buildGear(kind){
   while(gear.children.length){const obj=gear.children[0];gear.remove(obj);}
   // Put the weapon grip at the fighter's right hand instead of beside the body.
-  const hand=new THREE.Group();hand.position.set(.52,1.14,.16);gear.add(hand);
+  const hand=new THREE.Group();gear.add(hand);
+  while(shieldGear.children.length){shieldGear.remove(shieldGear.children[0]);}
   if(kind==='hammer'){
    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.85,8),woodMat);handle.position.y=.02;handle.rotation.z=-.12;handle.castShadow=true;hand.add(handle);
    const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.28,.28),goldMat);head.position.set(.08,.55,0);head.rotation.z=-.12;head.castShadow=true;hand.add(head);
@@ -108,8 +110,8 @@ function makeFighter(color,x,z){
    const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.09,.12),goldMat);guard.position.y=.30;hand.add(guard);
    const blade=new THREE.Mesh(new THREE.BoxGeometry(.13,.82,.055),swordMat);blade.position.y=.74;blade.castShadow=true;hand.add(blade);
    // The shield's cylinder axis is turned forward so its round face is upright.
-   const shield=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.12,16),shieldMat);shield.position.set(-1.04,.25,.12);shield.rotation.set(Math.PI/2,0,.12);shield.castShadow=true;hand.add(shield);
-   const boss=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),goldMat);boss.position.set(-1.04,.25,.20);hand.add(boss);
+   const shield=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.12,16),shieldMat);shield.position.set(0,-.05,.02);shield.rotation.set(Math.PI/2,0,.12);shield.castShadow=true;shieldGear.add(shield);
+   const boss=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),goldMat);boss.position.set(0,-.05,.10);shieldGear.add(boss);
   }
  }
  let gearKind='sword';buildGear(gearKind);
@@ -154,13 +156,14 @@ function update(){
   const len=Math.hypot(dx,dz);if(len>0){dx/=len;dz/=len;p.root.position.x+=dx*.105;p.root.position.z+=dz*.105}
   p.root.position.x=THREE.MathUtils.clamp(p.root.position.x,-18,18);p.root.position.z=THREE.MathUtils.clamp(p.root.position.z,-11,11);
   p.walking=len>0;
+  if(p.hitTime>0)p.hitTime--;if(p.hitCooldown>0)p.hitCooldown--;if(p.throwCooldown>0)p.throwCooldown--;
   if(p.jumpV!==0||p.jump>0){p.jump+=p.jumpV;p.jumpV-=.012;if(p.jump<=0){p.jump=0;p.jumpV=0}}
   p.root.position.y=p.jump;p.shadow.scale.setScalar(1-p.jump*.8);
  }
 }
 let tick=0;
 function animate(){requestAnimationFrame(animate);update();tick+=.12;
- for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;const slash=p.hitTime>0?1-p.hitTime/18:0;const slashAngle=p.hitTime>0?(-1.15+slash*2.3):0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8;p.arms[1].rotation.x=wave*.8;p.arms[1].rotation.y=slashAngle;p.arms[1].rotation.z=p.hitTime>0?-.18:0;p.gear.rotation.y=slashAngle;p.gear.rotation.x=p.hitTime>0?-.22:0}
+ for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;const slash=p.hitTime>0?1-p.hitTime/18:0;const slashAngle=p.hitTime>0?(-1.15+slash*2.3):0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8;p.arms[1].rotation.x=wave*.8;const swing=p.hitTime>0?Math.sin((1-p.hitTime/18)*Math.PI):-0;p.arms[1].rotation.z=-swing*1.65;p.arms[1].rotation.y=p.hitTime>0?-.25:0;p.arms[0].rotation.z=p.hitTime>0?.12:0}
  renderer.render(scene,camera);
 }
 document.getElementById('reset').addEventListener('click',()=>{players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}});
