@@ -76,7 +76,7 @@ function makeLimb(parent, a, b, radius, mat){
  mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;parent.add(mesh);return mesh;
 }
 function makeFighter(color,x,z){
- const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);
+ const root=new THREE.Group();root.position.set(x,0,z);root.rotation.y=x<0?Math.PI/2:-Math.PI/2;scene.add(root);
  const suit=material(color),skin=material(0xf0c7a3),dark=material(0x273447),joint=material(color);
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.78,5,10),suit);torso.position.y=1.65;torso.castShadow=true;root.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skin);head.position.y=2.48;head.castShadow=true;root.add(head);
