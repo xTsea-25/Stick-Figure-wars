@@ -43,16 +43,19 @@ function fighter(o,n){let x=o.x,y=o.y-o.jumpHeight,col=o.color;
 const moving=!!o.walking;
 const phase=moving?Math.sin(gait+(n==='red'?0:Math.PI)):0;
 const airborne=o.jumpHeight>0;
-const kneeLift=airborne?34:48;
-const stride=airborne?7:phase*13;
-const leftKneeX=x-25+stride,rightKneeX=x+25-stride;
-const leftKneeY=y+kneeLift+(airborne?0:Math.abs(phase)*3);
-const rightKneeY=y+kneeLift+(airborne?0:Math.abs(phase)*3);
-const footY=airborne?y+65:y+82;
-const leftFootX=x-35-stride,rightFootX=x+35+stride;
-ln(x-9,y+8,leftKneeX,leftKneeY,col,15);ln(leftKneeX,leftKneeY,leftFootX,footY,col,13);
-ln(x+9,y+8,rightKneeX,rightKneeY,col,15);ln(rightKneeX,rightKneeY,rightFootX,footY,col,13);
-ln(leftFootX,footY,leftFootX+24,footY,'#263449',10);ln(rightFootX,footY,rightFootX+24,footY,'#263449',10);
+// Legs stay close to the hips and bend at the knees like human legs.
+// Walking uses a small front/back step, never a wide outward swing.
+const hipY=y+8;
+const hipLX=x-9,hipRX=x+9;
+const kneeLX=hipLX+(airborne?-7:phase*5);
+const kneeRX=hipRX+(airborne?7:-phase*5);
+const kneeY=airborne?y+43:y+48;
+const ankleLX=hipLX+(airborne?-15:phase*8);
+const ankleRX=hipRX+(airborne?15:-phase*8);
+const ankleY=airborne?y+65:y+82;
+ln(hipLX,hipY,kneeLX,kneeY,col,15);ln(kneeLX,kneeY,ankleLX,ankleY,col,13);
+ln(hipRX,hipY,kneeRX,kneeY,col,15);ln(kneeRX,kneeY,ankleRX,ankleY,col,13);
+ln(ankleLX,ankleY,ankleLX+20,ankleY,'#263449',10);ln(ankleRX,ankleY,ankleRX+20,ankleY,'#263449',10);
 ln(x,y-58,x-38,y-22,col,14);ln(x-38,y-22,x-45,y+4,col,12);ln(x,y-58,x+38,y-22,col,14);ln(x+38,y-22,x+45,y+4,col,12);
 ln(x,y-76,x,y+12,col,18);g.beginPath();g.arc(x,y-105,28,0,Math.PI*2);g.fillStyle='#f2c9a5';g.fill();g.lineWidth=8;g.strokeStyle=col;g.stroke();
 g.fillStyle='#263449';g.beginPath();g.arc(x-9,y-108,3,0,7);g.arc(x+9,y-108,3,0,7);g.fill()}
