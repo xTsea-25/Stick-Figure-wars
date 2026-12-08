@@ -38,9 +38,21 @@ const p={red:{...start.red,color:'#df3038',hp:100,jumpHeight:0,jumpVelocity:0},b
 const held={red:{},blue:{}},speed=3.5,gravity=.55;
 function jump(n){const o=p[n];if(o.jumpHeight===0){o.jumpVelocity=11}}
 function ln(a,b,x,y,col,w){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke()}
-function fighter(o){let x=o.x,y=o.y-o.jumpHeight,col=o.color;
-ln(x,y+8,x-25,y+58,col,15);ln(x-25,y+58,x-36,y+82,col,13);ln(x,y+8,x+25,y+58,col,15);ln(x+25,y+58,x+36,y+82,col,13);
-ln(x-36,y+82,x-8,y+82,'#263449',10);ln(x+36,y+82,x+64,y+82,'#263449',10);
+let gait=0;
+function fighter(o,n){let x=o.x,y=o.y-o.jumpHeight,col=o.color;
+const moving=Object.values(held[n]).some(Boolean);
+const phase=moving?Math.sin(gait+(n==='red'?0:Math.PI)):0;
+const airborne=o.jumpHeight>0;
+const kneeLift=airborne?34:48;
+const stride=airborne?7:phase*13;
+const leftKneeX=x-25+stride,rightKneeX=x+25-stride;
+const leftKneeY=y+kneeLift+(airborne?0:Math.abs(phase)*3);
+const rightKneeY=y+kneeLift+(airborne?0:Math.abs(phase)*3);
+const footY=airborne?y+65:y+82;
+const leftFootX=x-35-stride,rightFootX=x+35+stride;
+ln(x-9,y+8,leftKneeX,leftKneeY,col,15);ln(leftKneeX,leftKneeY,leftFootX,footY,col,13);
+ln(x+9,y+8,rightKneeX,rightKneeY,col,15);ln(rightKneeX,rightKneeY,rightFootX,footY,col,13);
+ln(leftFootX,footY,leftFootX+24,footY,'#263449',10);ln(rightFootX,footY,rightFootX+24,footY,'#263449',10);
 ln(x,y-58,x-38,y-22,col,14);ln(x-38,y-22,x-45,y+4,col,12);ln(x,y-58,x+38,y-22,col,14);ln(x+38,y-22,x+45,y+4,col,12);
 ln(x,y-76,x,y+12,col,18);g.beginPath();g.arc(x,y-105,28,0,Math.PI*2);g.fillStyle='#f2c9a5';g.fill();g.lineWidth=8;g.strokeStyle=col;g.stroke();
 g.fillStyle='#263449';g.beginPath();g.arc(x-9,y-108,3,0,7);g.arc(x+9,y-108,3,0,7);g.fill()}
@@ -51,7 +63,7 @@ g.fillStyle='#7cbd61';g.fillRect(0,435,960,105);g.fillStyle='#4e963e';g.fillRect
 function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];if(h.left)o.x-=speed;if(h.right)o.x+=speed;if(h.up)o.y-=speed;if(h.down)o.y+=speed;o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y));
 if(o.jumpVelocity!==0||o.jumpHeight>0){o.jumpHeight+=o.jumpVelocity;o.jumpVelocity-=gravity;if(o.jumpHeight<=0){o.jumpHeight=0;o.jumpVelocity=0}}}}
 function draw(){g.clearRect(0,0,960,540);bg();for(const n of ['red','blue']){const o=p[n];if(o.jumpHeight>0){g.beginPath();g.ellipse(o.x,o.y+86,34,8,0,0,Math.PI*2);g.fillStyle='rgba(30,50,30,.25)';g.fill()}}
-g.textAlign='center';g.font='bold 24px system-ui';g.fillStyle='#9f2020';g.fillText('RED TEAM',p.red.x,48);g.fillStyle='#1746a0';g.fillText('BLUE TEAM',p.blue.x,48);fighter(p.red);fighter(p.blue)}
+g.textAlign='center';g.font='bold 24px system-ui';g.fillStyle='#9f2020';g.fillText('RED TEAM',p.red.x,48);g.fillStyle='#1746a0';g.fillText('BLUE TEAM',p.blue.x,48);gait+=.16;fighter(p.red,'red');fighter(p.blue,'blue')}
 function refresh(){for(let n of ['red','blue']){document.getElementById(n+'Text').textContent=p[n].hp;document.getElementById(n+'Bar').style.width=p[n].hp+'%'}}
 function loop(){update();draw();requestAnimationFrame(loop)}
 const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}};
