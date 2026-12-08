@@ -1,127 +1,14 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stick Figure Wars</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      background: #172033; color: #f8fafc;
-      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
-    }
-    main { width: min(100%, 1000px); padding: 18px; }
-    h1 { margin: 0 0 12px; font-size: clamp(1.35rem, 4vw, 2rem); }
-    .stage {
-      overflow: hidden; border: 3px solid #52627d; border-radius: 14px;
-      background: linear-gradient(#9ed8f5 0 68%, #86b96b 68% 100%);
-      box-shadow: 0 18px 50px #0006;
-    }
-    canvas { display: block; width: 100%; height: auto; }
-    p { color: #cbd5e1; margin: 12px 2px 0; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Stick Figure Wars</h1>
-    <div class="stage">
-      <canvas id="game" width="960" height="540" aria-label="Red and blue stick figures doing a simple walking animation on a grassy battlefield"></canvas>
-    </div>
-    <p>Walking animation test — Red Team vs. Blue Team.</p>
-  </main>
-  <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-
-    function line(x1, y1, x2, y2, width, color) {
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.lineWidth = width;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = color;
-      ctx.stroke();
-    }
-
-    function stickFigure(x, groundY, color, facing, phase) {
-      const swing = Math.sin(phase) * 17;
-      const opposite = -swing;
-      const bob = Math.abs(Math.sin(phase)) * 3;
-      const headY = groundY - 142 - bob;
-
-      // Head and torso
-      ctx.beginPath();
-      ctx.arc(x, headY, 19, 0, Math.PI * 2);
-      ctx.fillStyle = '#f4d6b0';
-      ctx.fill();
-      ctx.lineWidth = 7;
-      ctx.strokeStyle = color;
-      ctx.stroke();
-      line(x, headY + 22, x, groundY - 63 - bob, 11, color);
-
-      // Arms swing opposite to the legs
-      const shoulderY = groundY - 108 - bob;
-      const leftHandX = x - 34 * facing - swing * 0.65;
-      const leftHandY = groundY - 77 + swing * 0.35;
-      const rightHandX = x + 34 * facing + swing * 0.65;
-      const rightHandY = groundY - 77 - swing * 0.35;
-      line(x, shoulderY, leftHandX, leftHandY, 9, color);
-      line(leftHandX, leftHandY, leftHandX - 9 * facing, leftHandY + 24, 9, color);
-      line(x, shoulderY, rightHandX, rightHandY, 9, color);
-      line(rightHandX, rightHandY, rightHandX + 9 * facing, rightHandY + 24, 9, color);
-
-      // Alternating legs with small bent-knee steps
-      const hipY = groundY - 64 - bob;
-      const leg1FootX = x - 28 + swing;
-      const leg2FootX = x + 28 + opposite;
-      const knee1X = x - 16 + swing * 0.45;
-      const knee2X = x + 16 + opposite * 0.45;
-      const footLift1 = Math.max(0, Math.sin(phase)) * 13;
-      const footLift2 = Math.max(0, -Math.sin(phase)) * 13;
-
-      line(x, hipY, knee1X, groundY - 32 - footLift1, 10, color);
-      line(knee1X, groundY - 32 - footLift1, leg1FootX, groundY - 5 - footLift1, 10, color);
-      line(x, hipY, knee2X, groundY - 32 - footLift2, 10, color);
-      line(knee2X, groundY - 32 - footLift2, leg2FootX, groundY - 5 - footLift2, 10, color);
-
-      line(leg1FootX, groundY - 5 - footLift1, leg1FootX + 19, groundY - 5 - footLift1, 9, '#263449');
-      line(leg2FootX, groundY - 5 - footLift2, leg2FootX + 19, groundY - 5 - footLift2, 9, '#263449');
-    }
-
-    function draw(time) {
-      const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-      const groundY = 470;
-
-      ctx.fillStyle = '#79ad5d';
-      ctx.fillRect(0, groundY, w, h - groundY);
-      ctx.fillStyle = '#5e9148';
-      ctx.fillRect(0, groundY, w, 8);
-
-      ctx.fillStyle = '#ffffffaa';
-      for (const [x, y] of [[170, 105], [690, 85], [830, 160]]) {
-        ctx.beginPath();
-        ctx.arc(x, y, 22, 0, Math.PI * 2);
-        ctx.arc(x + 25, y - 9, 27, 0, Math.PI * 2);
-        ctx.arc(x + 52, y, 20, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const phase = time * 0.006;
-      stickFigure(300, groundY, '#d93636', 1, phase);
-      stickFigure(660, groundY, '#2563d9', -1, phase + Math.PI);
-
-      ctx.fillStyle = '#263449';
-      ctx.font = 'bold 22px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText('RED TEAM', 300, 510);
-      ctx.fillText('BLUE TEAM', 660, 510);
-
-      requestAnimationFrame(draw);
-    }
-
-    requestAnimationFrame(draw);
-  </script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stick Figure Wars</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:white;font-family:system-ui,sans-serif;text-align:center}header{padding:18px 12px}h1{margin:0;font-size:clamp(25px,5vw,42px)}p{color:#cbd5e1}main{max-width:1000px;margin:auto;padding:10px}canvas{display:block;width:100%;height:auto;background:#a9ddf5;border:3px solid #dbeafe;border-radius:14px}.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;padding:14px}button{font-size:17px;font-weight:700;padding:12px 22px;border:0;border-radius:10px;background:#2563eb;color:white}
+</style></head><body><header><h1>STICK FIGURE WARS</h1><p>Red Team vs Blue Team</p></header><main>
+<canvas id="arena" width="960" height="500"></canvas><div class="controls"><button id="walk">Start / stop walking</button><button id="reset">Reset fighters</button></div><p>First battlefield prototype</p></main>
+<script>
+const c=document.getElementById('arena'),ctx=c.getContext('2d');let moving=false,t=0;
+function line(a,b,d,e,color,w=11){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(d,e);ctx.stroke()}
+function fighter(x,color,phase){const s=moving?Math.sin(t+phase)*20:0;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,205,24,0,Math.PI*2);ctx.fill();line(x,230,x,320,color,14);line(x,250,x-35-s,285,color,11);line(x,250,x+35+s,285,color,11);line(x,318,x-25+s,365,color,12);line(x,318,x+25-s,365,color,12)}
+function draw(){ctx.clearRect(0,0,960,500);let g=ctx.createLinearGradient(0,0,0,500);g.addColorStop(0,'#7dc9ef');g.addColorStop(1,'#e5f5ff');ctx.fillStyle=g;ctx.fillRect(0,0,960,500);ctx.fillStyle='#fff0ad';ctx.beginPath();ctx.arc(820,80,40,0,7);ctx.fill();ctx.fillStyle='#78bd65';ctx.fillRect(0,375,960,125);ctx.fillStyle='#4d963f';ctx.fillRect(0,375,960,10);ctx.font='bold 24px system-ui';ctx.fillStyle='#203047';ctx.textAlign='center';ctx.fillText('RED TEAM',250,55);ctx.fillText('BLUE TEAM',710,55);fighter(250,'#e53935',0);fighter(710,'#2463eb',Math.PI);ctx.fillStyle='#263548';ctx.font='18px system-ui';ctx.fillText('BATTLEFIELD',480,455)}
+function loop(){if(moving)t+=.12;draw();requestAnimationFrame(loop)}loop();
+document.getElementById('walk').onclick=()=>moving=!moving;document.getElementById('reset').onclick=()=>{moving=false;t=0};
+</script></body></html>
