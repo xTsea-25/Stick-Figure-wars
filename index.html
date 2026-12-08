@@ -1,116 +1,62 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Stick Figure Wars</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: #101827; color: #f8fafc; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
-  header { padding: 18px 12px 8px; text-align: center; }
-  h1 { margin: 0; font-size: clamp(26px, 5vw, 42px); letter-spacing: 1px; }
-  header p { margin: 6px 0; color: #cbd5e1; }
-  main { width: min(100%, 1040px); margin: auto; padding: 10px 14px 24px; }
-  .arena { overflow: hidden; border: 3px solid #dbeafe; border-radius: 16px; background: #8fd0ef; box-shadow: 0 12px 36px #0005; }
-  canvas { display: block; width: 100%; height: auto; }
-  .controls { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 14px 0 8px; }
-  button { border: 0; border-radius: 10px; padding: 12px 20px; background: #2563eb; color: white; font-size: 16px; font-weight: 700; }
-  button.secondary { background: #475569; }
-  button:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
-  .note { text-align: center; color: #cbd5e1; font-size: 14px; }
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101827;color:#f8fafc;font-family:system-ui,sans-serif;touch-action:manipulation}
+header{text-align:center;padding:14px 10px 6px}h1{margin:0;font-size:clamp(25px,5vw,40px)}header p{margin:4px;color:#cbd5e1}
+main{width:min(100%,1040px);margin:auto;padding:8px 12px 22px}.arena{overflow:hidden;border:3px solid #dbeafe;border-radius:15px;background:#8fd0ef}
+canvas{display:block;width:100%;height:auto;touch-action:none}.hud{display:flex;justify-content:space-between;gap:16px;padding:12px 4px 4px}
+.team{width:46%;font-weight:800}.red{color:#ff7777}.blue{color:#78aaff;text-align:right}
+.health{height:16px;margin-top:5px;background:#334155;border:2px solid #64748b;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#22c55e}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.pad{padding:10px 5px;border:1px solid #475569;border-radius:12px;background:#1e293b;text-align:center}
+.pad strong{display:block;margin-bottom:8px}.padgrid{display:grid;grid-template-columns:repeat(3,minmax(38px,1fr));gap:5px;max-width:190px;margin:auto}
+button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white;font-size:20px;font-weight:800;touch-action:none}.pad button:active{background:#2563eb}.empty{visibility:hidden}
+.actions{text-align:center;margin-top:12px}.reset{padding:10px 22px;font-size:16px;background:#2563eb}.note{text-align:center;color:#cbd5e1;font-size:13px}
+@media(max-width:520px){.controls{gap:7px}.pad{padding:8px 3px}.pad button{min-height:38px}.hud{font-size:14px}}
 </style>
 </head>
 <body>
 <header><h1>STICK FIGURE WARS</h1><p>RED TEAM vs BLUE TEAM</p></header>
 <main>
-  <div class="arena"><canvas id="arena" width="960" height="540" role="img" aria-label="Red and blue stick figures, each with a 100 health bar, on a grassy battlefield."></canvas></div>
-  <div class="controls"><button id="walk" type="button">Start walking</button><button id="reset" class="secondary" type="button">Reset</button></div>
-  <p class="note">Both fighters start with 100 / 100 health.</p>
+<div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
+<div class="arena"><canvas id="arena" width="960" height="540" aria-label="Red and blue stick figures on a grassy battlefield"></canvas></div>
+<div class="controls">
+<section class="pad"><strong class="red">RED PLAYER · WASD</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><span class="empty"></span><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div></section>
+<section class="pad"><strong class="blue">BLUE PLAYER · ARROWS</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><span class="empty"></span><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div></section>
+</div>
+<div class="actions"><button class="reset" id="reset">Reset game</button></div>
+<p class="note">Move freely around the whole field. Each fighter starts with 100 HP.</p>
 </main>
 <script>
-(() => {
-  const canvas = document.getElementById('arena');
-  const ctx = canvas.getContext('2d');
-  const walkButton = document.getElementById('walk');
-  const maxHealth = 100;
-  const redHealth = 100;
-  const blueHealth = 100;
-  let walking = false;
-  let time = 0;
-
-  function strokeLine(x1, y1, x2, y2, color, width = 12) {
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
-  }
-
-  function drawHealthBar(centerX, topY, teamColor, health) {
-    const barWidth = 180, barHeight = 18, left = centerX - barWidth / 2;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 20px system-ui';
-    ctx.fillStyle = teamColor;
-    ctx.fillText(health + ' / ' + maxHealth + ' HP', centerX, topY - 9);
-    ctx.fillStyle = '#263449';
-    ctx.fillRect(left - 3, topY - 3, barWidth + 6, barHeight + 6);
-    ctx.fillStyle = '#d8e1eb';
-    ctx.fillRect(left, topY, barWidth, barHeight);
-    ctx.fillStyle = '#27ae60';
-    ctx.fillRect(left, topY, barWidth * Math.max(0, health) / maxHealth, barHeight);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(left, topY, barWidth, barHeight);
-  }
-
-  function drawFighter(x, color, phase) {
-    const swing = walking ? Math.sin(time + phase) * 18 : 0;
-    const liftA = walking ? Math.max(0, Math.sin(time + phase)) * 10 : 0;
-    const liftB = walking ? Math.max(0, -Math.sin(time + phase)) * 10 : 0;
-    const headY = 220 - (walking ? Math.abs(Math.sin(time + phase)) * 3 : 0);
-    strokeLine(x, 330, x - 25 + swing, 385 - liftA, color, 15);
-    strokeLine(x - 25 + swing, 385 - liftA, x - 38 + swing, 414 - liftA, color, 13);
-    strokeLine(x, 330, x + 25 - swing, 385 - liftB, color, 15);
-    strokeLine(x + 25 - swing, 385 - liftB, x + 38 - swing, 414 - liftB, color, 13);
-    strokeLine(x - 38 + swing, 414 - liftA, x - 10 + swing, 414 - liftA, '#263449', 10);
-    strokeLine(x + 38 - swing, 414 - liftB, x + 66 - swing, 414 - liftB, '#263449', 10);
-    strokeLine(x, 265, x - 36 - swing * 0.7, 300 + swing * 0.25, color, 13);
-    strokeLine(x - 36 - swing * 0.7, 300 + swing * 0.25, x - 43 - swing * 0.7, 326 + swing * 0.25, color, 11);
-    strokeLine(x, 265, x + 36 + swing * 0.7, 300 - swing * 0.25, color, 13);
-    strokeLine(x + 36 + swing * 0.7, 300 - swing * 0.25, x + 43 + swing * 0.7, 326 - swing * 0.25, color, 11);
-    strokeLine(x, headY + 29, x, 333, color, 17);
-    ctx.beginPath(); ctx.arc(x, headY, 27, 0, Math.PI * 2);
-    ctx.fillStyle = '#f2c9a5'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = color; ctx.stroke();
-    ctx.fillStyle = '#263449'; ctx.beginPath();
-    ctx.arc(x - 9, headY - 2, 3, 0, Math.PI * 2); ctx.arc(x + 9, headY - 2, 3, 0, Math.PI * 2); ctx.fill();
-  }
-
-  function drawScene() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const sky = ctx.createLinearGradient(0, 0, 0, 540);
-    sky.addColorStop(0, '#79c5ed'); sky.addColorStop(1, '#e8f7ff');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, 960, 540);
-    ctx.fillStyle = '#fff2b3'; ctx.beginPath(); ctx.arc(820, 92, 42, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.9)';
-    [[145,105],[600,130]].forEach(([x,y]) => {
-      ctx.beginPath(); ctx.arc(x, y, 23, 0, Math.PI * 2); ctx.arc(x + 27, y - 10, 29, 0, Math.PI * 2); ctx.arc(x + 57, y, 22, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.fillStyle = '#7cbd61'; ctx.fillRect(0, 435, 960, 105);
-    ctx.fillStyle = '#4e963e'; ctx.fillRect(0, 435, 960, 10);
-    ctx.fillStyle = '#6aaa51';
-    for (let i = 0; i < 32; i++) { const x = i * 32 + 8; ctx.fillRect(x, 465 + (i % 3) * 12, 18, 4); }
-
-    ctx.textAlign = 'center'; ctx.font = 'bold 25px system-ui';
-    ctx.fillStyle = '#9f2020'; ctx.fillText('RED TEAM', 250, 55);
-    ctx.fillStyle = '#1746a0'; ctx.fillText('BLUE TEAM', 710, 55);
-    drawHealthBar(250, 91, '#9f2020', redHealth);
-    drawHealthBar(710, 91, '#1746a0', blueHealth);
-    drawFighter(250, '#df3038', 0);
-    drawFighter(710, '#2563df', Math.PI);
-  }
-
-  function animate() { if (walking) time += 0.12; drawScene(); requestAnimationFrame(animate); }
-  walkButton.addEventListener('click', () => { walking = !walking; walkButton.textContent = walking ? 'Stop walking' : 'Start walking'; });
-  document.getElementById('reset').addEventListener('click', () => { walking = false; time = 0; walkButton.textContent = 'Start walking'; });
-  drawScene(); requestAnimationFrame(animate);
+(()=>{
+const c=document.getElementById('arena'),g=c.getContext('2d');
+const start={red:{x:250,y:330},blue:{x:710,y:330}};
+const p={red:{...start.red,color:'#df3038',hp:100},blue:{...start.blue,color:'#2563df',hp:100}};
+const held={red:{},blue:{}},speed=3.5;
+function ln(a,b,x,y,col,w){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function fighter(o){let x=o.x,y=o.y,col=o.color;
+ln(x,y+8,x-25,y+58,col,15);ln(x-25,y+58,x-36,y+82,col,13);ln(x,y+8,x+25,y+58,col,15);ln(x+25,y+58,x+36,y+82,col,13);
+ln(x-36,y+82,x-8,y+82,'#263449',10);ln(x+36,y+82,x+64,y+82,'#263449',10);
+ln(x,y-58,x-38,y-22,col,14);ln(x-38,y-22,x-45,y+4,col,12);ln(x,y-58,x+38,y-22,col,14);ln(x+38,y-22,x+45,y+4,col,12);
+ln(x,y-76,x,y+12,col,18);g.beginPath();g.arc(x,y-105,28,0,Math.PI*2);g.fillStyle='#f2c9a5';g.fill();g.lineWidth=8;g.strokeStyle=col;g.stroke();
+g.fillStyle='#263449';g.beginPath();g.arc(x-9,y-108,3,0,7);g.arc(x+9,y-108,3,0,7);g.fill()}
+function bg(){let sky=g.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#79c5ed');sky.addColorStop(1,'#e8f7ff');g.fillStyle=sky;g.fillRect(0,0,960,540);
+g.fillStyle='#fff2b3';g.beginPath();g.arc(820,92,42,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';
+[[145,105],[600,130]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,23,0,7);g.arc(x+27,y-10,29,0,7);g.arc(x+57,y,22,0,7);g.fill()});
+g.fillStyle='#7cbd61';g.fillRect(0,435,960,105);g.fillStyle='#4e963e';g.fillRect(0,435,960,10);g.fillStyle='#6aaa51';for(let i=0;i<32;i++)g.fillRect(i*32+8,465+(i%3)*12,18,4)}
+function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];if(h.left)o.x-=speed;if(h.right)o.x+=speed;if(h.up)o.y-=speed;if(h.down)o.y+=speed;o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y))}}
+function draw(){g.clearRect(0,0,960,540);bg();g.textAlign='center';g.font='bold 24px system-ui';g.fillStyle='#9f2020';g.fillText('RED TEAM',p.red.x,48);g.fillStyle='#1746a0';g.fillText('BLUE TEAM',p.blue.x,48);fighter(p.red);fighter(p.blue)}
+function refresh(){for(let n of ['red','blue']){document.getElementById(n+'Text').textContent=p[n].hp;document.getElementById(n+'Bar').style.width=p[n].hp+'%'}}
+function loop(){update();draw();requestAnimationFrame(loop)}
+const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}};
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k){e.preventDefault();held[n][d]=true}});
+window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false});
+window.addEventListener('blur',()=>{held.red={};held.blue={}});
+document.querySelectorAll('[data-p]').forEach(b=>{let n=b.dataset.p,d=b.dataset.d;const on=e=>{e.preventDefault();held[n][d]=true},off=e=>{e.preventDefault();held[n][d]=false};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
+document.getElementById('reset').addEventListener('click',()=>{Object.assign(p.red,{...start.red,hp:100});Object.assign(p.blue,{...start.blue,hp:100});held.red={};held.blue={};refresh()});
+refresh();draw();requestAnimationFrame(loop);
 })();
 </script>
-</body>
-</html>
+</body></html>
