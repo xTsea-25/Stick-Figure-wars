@@ -27,7 +27,7 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <div class="arena"><canvas id="arena" width="960" height="540" aria-label="Three-dimensional red and blue fighters in a rocky arena"></canvas></div>
 <div class="controls">
 <section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="red">HIT</button><button data-throw="red">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="red" data-kind="sword">SWORD + SHIELD</button><button data-gear="red" data-kind="hammer">HAMMER</button></div></section>
-<section class="pad"><strong class="blue">BLUE PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="blue">HIT</button><button data-throw="blue">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="blue" data-kind="sword">SWORD + SHIELD</button><button data-gear="blue" data-kind="hammer">HAMMER</button></div></section>
+<section class="pad"><strong class="blue">BLUE AI</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="blue">HIT</button><button data-throw="blue">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="blue" data-kind="sword">SWORD + SHIELD</button><button data-gear="blue" data-kind="hammer">HAMMER</button></div></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
 <p class="note">Choose a sword and shield or hammer. HIT swings your weapon; SHOOT ARROW fires an arrow. Red: WASD, F/G. Blue: arrows, L/K.</p>
@@ -151,11 +151,24 @@ document.querySelectorAll('[data-hit]').forEach(b=>b.addEventListener('pointerdo
 document.querySelectorAll('[data-throw]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwThing(b.dataset.throw)}));
 document.querySelectorAll('[data-gear]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const p=players[b.dataset.gear];p.gearKind=b.dataset.kind;p.buildGear(p.gearKind)}));
 function update(){
+ // Blue is controlled by the computer: it follows Red and attacks when close.
+ const blue=players.blue,red=players.red;
+ const aiX=red.root.position.x-blue.root.position.x,aiZ=red.root.position.z-blue.root.position.z;
+ const aiDistance=Math.hypot(aiX,aiZ);
+ if(blue.hp>0&&red.hp>0){
+  if(aiDistance>2.25){
+   blue.root.position.x+=(aiX/Math.max(aiDistance,.001))*.075;
+   blue.root.position.z+=(aiZ/Math.max(aiDistance,.001))*.075;
+  }else if(aiDistance<2.8&&blue.hitCooldown<=1){
+   hit('blue');
+  }
+ }
  for(const n of ['red','blue']){
-  const p=players[n],h=held[n];let dx=(h.left?-1:0)+(h.right?1:0),dz=(h.up?-1:0)+(h.down?1:0);
+  const p=players[n],h=held[n];let dx=0,dz=0;
+  if(n==='red'){dx=(h.left?-1:0)+(h.right?1:0);dz=(h.up?-1:0)+(h.down?1:0)}
   const len=Math.hypot(dx,dz);if(len>0){dx/=len;dz/=len;p.root.position.x+=dx*.105;p.root.position.z+=dz*.105}
   p.root.position.x=THREE.MathUtils.clamp(p.root.position.x,-18,18);p.root.position.z=THREE.MathUtils.clamp(p.root.position.z,-11,11);
-  p.walking=len>0;
+  p.walking=len>0||(n==='blue'&&aiDistance>2.25&&blue.hp>0&&red.hp>0);
   if(p.hitTime>0)p.hitTime--;if(p.hitCooldown>0)p.hitCooldown--;if(p.throwCooldown>0)p.throwCooldown--;
   if(p.jumpV!==0||p.jump>0){p.jump+=p.jumpV;p.jumpV-=.012;if(p.jump<=0){p.jump=0;p.jumpV=0}}
   p.root.position.y=p.jump;p.shadow.scale.setScalar(1-p.jump*.8);
