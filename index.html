@@ -98,16 +98,18 @@ function makeFighter(color,x,z){
  const swordMat=material(0xdce7ee,.35),goldMat=material(0xe2ad42,.45),shieldMat=material(color,.55),woodMat=material(0x79502d);
  function buildGear(kind){
   while(gear.children.length){const obj=gear.children[0];gear.remove(obj);}
-  const hand=new THREE.Group();hand.position.set(.58,1.08,.16);gear.add(hand);
+  // Put the weapon grip at the fighter's right hand instead of beside the body.
+  const hand=new THREE.Group();hand.position.set(.52,1.14,.16);gear.add(hand);
   if(kind==='hammer'){
-   const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.85,8),woodMat);handle.position.y=.22;handle.rotation.z=-.22;handle.castShadow=true;hand.add(handle);
-   const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.28,.28),goldMat);head.position.set(.10,.67,0);head.rotation.z=-.22;head.castShadow=true;hand.add(head);
+   const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.85,8),woodMat);handle.position.y=.02;handle.rotation.z=-.12;handle.castShadow=true;hand.add(handle);
+   const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.28,.28),goldMat);head.position.set(.08,.55,0);head.rotation.z=-.12;head.castShadow=true;hand.add(head);
   }else{
-   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.34,8),woodMat);grip.position.y=.25;hand.add(grip);
-   const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.09,.12),goldMat);guard.position.y=.45;hand.add(guard);
-   const blade=new THREE.Mesh(new THREE.BoxGeometry(.13,.82,.055),swordMat);blade.position.y=.89;blade.castShadow=true;hand.add(blade);
-   const shield=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.12,12),shieldMat);shield.position.set(-1.05,.43,.08);shield.rotation.z=.12;shield.castShadow=true;hand.add(shield);
-   const boss=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),goldMat);boss.position.set(-1.05,.50,.16);hand.add(boss);
+   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.34,8),woodMat);grip.position.y=.10;hand.add(grip);
+   const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.09,.12),goldMat);guard.position.y=.30;hand.add(guard);
+   const blade=new THREE.Mesh(new THREE.BoxGeometry(.13,.82,.055),swordMat);blade.position.y=.74;blade.castShadow=true;hand.add(blade);
+   // The shield's cylinder axis is turned forward so its round face is upright.
+   const shield=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.12,16),shieldMat);shield.position.set(-1.04,.25,.12);shield.rotation.set(Math.PI/2,0,.12);shield.castShadow=true;hand.add(shield);
+   const boss=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),goldMat);boss.position.set(-1.04,.25,.20);hand.add(boss);
   }
  }
  let gearKind='sword';buildGear(gearKind);
