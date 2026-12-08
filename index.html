@@ -56,14 +56,21 @@ const ankleY=airborne?y+65:y+82;
 ln(hipLX,hipY,kneeLX,kneeY,col,15);ln(kneeLX,kneeY,ankleLX,ankleY,col,13);
 ln(hipRX,hipY,kneeRX,kneeY,col,15);ln(kneeRX,kneeY,ankleRX,ankleY,col,13);
 ln(ankleLX,ankleY,ankleLX+20,ankleY,'#263449',10);ln(ankleRX,ankleY,ankleRX+20,ankleY,'#263449',10);
-ln(x,y-58,x-38,y-22,col,14);ln(x-38,y-22,x-45,y+4,col,12);ln(x,y-58,x+38,y-22,col,14);ln(x+38,y-22,x+45,y+4,col,12);
+// Arms swing opposite to the legs during a walk.
+const armSwing=airborne?5:phase*13;
+const leftElbowX=x-34-armSwing;
+const rightElbowX=x+34+armSwing;
+const leftHandX=x-45-armSwing*1.35;
+const rightHandX=x+45+armSwing*1.35;
+ln(x,y-58,leftElbowX,y-25,col,14);ln(leftElbowX,y-25,leftHandX,y+3,col,12);
+ln(x,y-58,rightElbowX,y-25,col,14);ln(rightElbowX,y-25,rightHandX,y+3,col,12);
 ln(x,y-76,x,y+12,col,18);g.beginPath();g.arc(x,y-105,28,0,Math.PI*2);g.fillStyle='#f2c9a5';g.fill();g.lineWidth=8;g.strokeStyle=col;g.stroke();
 g.fillStyle='#263449';g.beginPath();g.arc(x-9,y-108,3,0,7);g.arc(x+9,y-108,3,0,7);g.fill()}
 function bg(){let sky=g.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#79c5ed');sky.addColorStop(1,'#e8f7ff');g.fillStyle=sky;g.fillRect(0,0,960,540);
 g.fillStyle='#fff2b3';g.beginPath();g.arc(820,92,42,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';
 [[145,105],[600,130]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,23,0,7);g.arc(x+27,y-10,29,0,7);g.arc(x+57,y,22,0,7);g.fill()});
 g.fillStyle='#7cbd61';g.fillRect(0,435,960,105);g.fillStyle='#4e963e';g.fillRect(0,435,960,10);g.fillStyle='#6aaa51';for(let i=0;i<32;i++)g.fillRect(i*32+8,465+(i%3)*12,18,4)}
-function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];o.walking=(h.left&&o.x>55)||(h.right&&o.x<905);if(h.left)o.x-=speed;if(h.right)o.x+=speed;if(h.up)o.y-=speed;if(h.down)o.y+=speed;o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y));
+function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];o.walking=((h.left&&o.x>55)||(h.right&&o.x<905)||h.up||h.down);if(h.left)o.x-=speed;if(h.right)o.x+=speed;if(h.up)o.y-=speed;if(h.down)o.y+=speed;o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y));
 if(o.jumpVelocity!==0||o.jumpHeight>0){o.jumpHeight+=o.jumpVelocity;o.jumpVelocity-=gravity;if(o.jumpHeight<=0){o.jumpHeight=0;o.jumpVelocity=0}}}}
 function draw(){g.clearRect(0,0,960,540);bg();for(const n of ['red','blue']){const o=p[n];if(o.jumpHeight>0){g.beginPath();g.ellipse(o.x,o.y+86,34,8,0,0,Math.PI*2);g.fillStyle='rgba(30,50,30,.25)';g.fill()}}
 g.textAlign='center';g.font='bold 24px system-ui';g.fillStyle='#9f2020';g.fillText('RED TEAM',p.red.x,48);g.fillStyle='#1746a0';g.fillText('BLUE TEAM',p.blue.x,48);if(p.red.walking||p.blue.walking)gait+=.16;fighter(p.red,'red');fighter(p.blue,'blue')}
