@@ -26,11 +26,11 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
 <div class="arena"><canvas id="arena" width="960" height="540" aria-label="Three-dimensional red and blue fighters in a rocky arena"></canvas></div>
 <div class="controls">
-<section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button></section>
-<section class="pad"><strong class="blue">BLUE PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button></section>
+<section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="red">HIT</button><button data-throw="red">THROW</button></div></section>
+<section class="pad"><strong class="blue">BLUE PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="blue">HIT</button><button data-throw="blue">THROW</button></div></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
-<p class="note">3-D rocky arena! Red: WASD + F. Blue: arrow keys + L. Touch arrow buttons and JUMP buttons work too.</p>
+<p class="note">Red: WASD, F = HIT, G = THROW. Blue: arrows, L = HIT, K = THROW. Touch buttons work too.</p>
 </main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -96,13 +96,23 @@ function makeFighter(color,x,z){
  }
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x202b2c,transparent:true,opacity:.22}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;root.add(shadow);
- return {root,arms,legs,shadow,walking:false,jump:0,jumpV:0,hp:100};
+ return {root,arms,legs,shadow,walking:false,jump:0,jumpV:0,hp:100,hitTime:0,hitCooldown:0,throwCooldown:0};
 }
 const players={red:makeFighter(0xd9363e,-5,1),blue:makeFighter(0x2868df,5,-1)};
 const held={red:{},blue:{}};
 const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}};
 function jump(n){const p=players[n];if(p.jump===0)p.jumpV=0.22}
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k){held[n][d]=true;e.preventDefault()}if(k==='f')jump('red');if(k==='l')jump('blue')});
+const projectiles=[];
+function updateHud(n){const p=players[n];document.getElementById(n+'Text').textContent=Math.max(0,Math.ceil(p.hp));document.getElementById(n+'Bar').style.width=Math.max(0,p.hp)+'%';}
+function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=12;
+ if(p.root.position.distanceTo(other.root.position)<2.65){other.hp=Math.max(0,other.hp-10);updateHud(n==='red'?'blue':'red');}}
+function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=55;
+ const orb=new THREE.Mesh(new THREE.DodecahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:n==='red'?0xffb347:0x8bd5ff,roughness:.55,emissive:n==='red'?0x552200:0x123355}));
+ const start=p.root.position.clone();start.y+=1.65;orb.position.copy(start);scene.add(orb);
+ const target=other.root.position.clone();target.y+=1.35;const direction=target.sub(start).normalize();
+ projectiles.push({mesh:orb,direction,owner:n,life:90});
+}
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k){held[n][d]=true;e.preventDefault()}if(k==='f')hit('red');if(k==='g')throwThing('red');if(k==='l')hit('blue');if(k==='k')throwThing('blue');if(k==='r')jump('red');if(k==='o')jump('blue')});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false});
 window.addEventListener('blur',()=>{held.red={};held.blue={}});
 document.querySelectorAll('[data-p][data-d]').forEach(b=>{
@@ -111,7 +121,7 @@ document.querySelectorAll('[data-p][data-d]').forEach(b=>{
  const up=e=>{e.preventDefault();held[n][d]=false};
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);
 });
-document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();jump(b.dataset.jump)}));
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();jump(b.dataset.jump)}));\ndocument.querySelectorAll('[data-hit]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();hit(b.dataset.hit)}));\ndocument.querySelectorAll('[data-throw]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwThing(b.dataset.throw)}));
 function update(){
  for(const n of ['red','blue']){
   const p=players[n],h=held[n];let dx=(h.left?-1:0)+(h.right?1:0),dz=(h.up?-1:0)+(h.down?1:0);
@@ -124,10 +134,10 @@ function update(){
 }
 let tick=0;
 function animate(){requestAnimationFrame(animate);update();tick+=.12;
- for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8;p.arms[1].rotation.x=wave*.8}
+ for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8-(p.hitTime>0?1.8:0);p.arms[1].rotation.x=wave*.8}
  renderer.render(scene,camera);
 }
-document.getElementById('reset').addEventListener('click',()=>{players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}});
+document.getElementById('reset').addEventListener('click',()=>{players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hitCooldown=0;players[n].throwCooldown=0;held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}});
 animate();
 </script>
 </body></html>
