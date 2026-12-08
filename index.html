@@ -11,7 +11,8 @@ canvas{display:block;width:100%;height:auto;touch-action:none}.hud{display:flex;
 .team{width:46%;font-weight:800}.red{color:#ff7777}.blue{color:#78aaff;text-align:right}
 .health{height:16px;margin-top:5px;background:#334155;border:2px solid #64748b;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#22c55e}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.pad{padding:10px 5px;border:1px solid #475569;border-radius:12px;background:#1e293b;text-align:center}
-.pad strong{display:block;margin-bottom:8px}.padgrid{display:grid;grid-template-columns:repeat(3,minmax(38px,1fr));gap:5px;max-width:190px;margin:auto}
+.pad strong{display:block;margin-bottom:8px}.joystick{position:relative;width:150px;height:150px;margin:8px auto;border-radius:50%;background:radial-gradient(circle,#334155 0 48%,#1e293b 50% 100%);border:3px solid #64748b;touch-action:none;display:grid;place-items:center}
+.stick-knob{width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,#94a3b8,#475569);border:3px solid #cbd5e1;box-shadow:0 4px 10px #0008;pointer-events:none;transform:translate(0,0)}
 button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white;font-size:20px;font-weight:800;touch-action:none}.pad button:active{background:#2563eb}.empty{visibility:hidden}
 .jump-button{display:block;width:min(100%,190px);margin:8px auto 0;background:#a16207;font-size:16px;min-height:42px}
 .actions{text-align:center;margin-top:12px}.reset{padding:10px 22px;font-size:16px;background:#2563eb}.note{text-align:center;color:#cbd5e1;font-size:13px}
@@ -24,11 +25,11 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
 <div class="arena"><canvas id="arena" width="960" height="540" aria-label="Red and blue stick figures on a grassy battlefield"></canvas></div>
 <div class="controls">
-<section class="pad"><strong class="red">RED PLAYER · WASD</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><span class="empty"></span><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP · F</button></section>
-<section class="pad"><strong class="blue">BLUE PLAYER · ARROWS</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><span class="empty"></span><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP · L</button></section>
+<section class="pad"><strong class="red">RED PLAYER · WASD</strong><div class="joystick" data-joystick="red" aria-label="Red player thumb joystick"><div class="stick-knob"></div></div><button class="jump-button" data-jump="red">JUMP · F</button></section>
+<section class="pad"><strong class="blue">BLUE PLAYER · ARROWS</strong><div class="joystick" data-joystick="blue" aria-label="Blue player thumb joystick"><div class="stick-knob"></div></div><button class="jump-button" data-jump="blue">JUMP · L</button></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
-<p class="note">Move around and jump! Red: WASD + F. Blue: arrow keys + L. Touch players can use the buttons.</p>
+<p class="note">Drag each thumb joystick to move. Red jump: F or JUMP. Blue jump: L or JUMP.</p>
 </main>
 <script>
 (()=>{
@@ -80,7 +81,22 @@ const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k){e.preventDefault();held[n][d]=true}if(k==='f'){e.preventDefault();jump('red')}if(k==='l'){e.preventDefault();jump('blue')}});
 window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false});
 window.addEventListener('blur',()=>{held.red={};held.blue={}});
-document.querySelectorAll('[data-p]').forEach(b=>{let n=b.dataset.p,d=b.dataset.d;const on=e=>{e.preventDefault();held[n][d]=true},off=e=>{e.preventDefault();held[n][d]=false};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
+// Thumb joysticks: drag the stick in any direction to move each fighter.
+document.querySelectorAll('[data-joystick]').forEach(base=>{
+ const n=base.dataset.joystick,knob=base.querySelector('.stick-knob');
+ const radius=42;
+ function move(e){
+  const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy,dist=Math.hypot(dx,dy);
+  if(dist>radius){dx=dx/dist*radius;dy=dy/dist*radius}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;
+  held[n].left=dx<-9;held[n].right=dx>9;held[n].up=dy<-9;held[n].down=dy>9;
+ }
+ function release(e){if(e)e.preventDefault();held[n].left=held[n].right=held[n].up=held[n].down=false;knob.style.transform='translate(0,0)'}
+ base.addEventListener('pointerdown',e=>{e.preventDefault();base.setPointerCapture(e.pointerId);move(e)});
+ base.addEventListener('pointermove',e=>{if(base.hasPointerCapture(e.pointerId))move(e)});
+ base.addEventListener('pointerup',release);base.addEventListener('pointercancel',release);
+});
 document.querySelectorAll('[data-jump]').forEach(b=>{const n=b.dataset.jump;b.addEventListener('pointerdown',e=>{e.preventDefault();jump(n)})});
 document.getElementById('reset').addEventListener('click',()=>{for(let n of ['red','blue'])Object.assign(p[n],{...start[n],hp:100,jumpHeight:0,jumpVelocity:0});held.red={};held.blue={};refresh()});
 refresh();draw();requestAnimationFrame(loop);
