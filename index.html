@@ -13,6 +13,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none}.hud{display:flex;
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.pad{padding:10px 5px;border:1px solid #475569;border-radius:12px;background:#1e293b;text-align:center}
 .pad strong{display:block;margin-bottom:8px}.padgrid{display:grid;grid-template-columns:repeat(3,minmax(38px,1fr));gap:5px;max-width:190px;margin:auto}
 button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white;font-size:20px;font-weight:800;touch-action:none}.pad button:active{background:#2563eb}.empty{visibility:hidden}
+.jump-button{display:block;width:min(100%,190px);margin:8px auto 0;background:#a16207;font-size:16px;min-height:42px}
 .actions{text-align:center;margin-top:12px}.reset{padding:10px 22px;font-size:16px;background:#2563eb}.note{text-align:center;color:#cbd5e1;font-size:13px}
 @media(max-width:520px){.controls{gap:7px}.pad{padding:8px 3px}.pad button{min-height:38px}.hud{font-size:14px}}
 </style>
@@ -23,20 +24,21 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
 <div class="arena"><canvas id="arena" width="960" height="540" aria-label="Red and blue stick figures on a grassy battlefield"></canvas></div>
 <div class="controls">
-<section class="pad"><strong class="red">RED PLAYER · WASD</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><span class="empty"></span><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div></section>
-<section class="pad"><strong class="blue">BLUE PLAYER · ARROWS</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><span class="empty"></span><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div></section>
+<section class="pad"><strong class="red">RED PLAYER · WASD</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><span class="empty"></span><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP · F</button></section>
+<section class="pad"><strong class="blue">BLUE PLAYER · ARROWS</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><span class="empty"></span><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP · L</button></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
-<p class="note">Move freely around the whole field. Each fighter starts with 100 HP.</p>
+<p class="note">Move around and jump! Red: WASD + F. Blue: arrow keys + L. Touch players can use the buttons.</p>
 </main>
 <script>
 (()=>{
 const c=document.getElementById('arena'),g=c.getContext('2d');
 const start={red:{x:250,y:330},blue:{x:710,y:330}};
-const p={red:{...start.red,color:'#df3038',hp:100},blue:{...start.blue,color:'#2563df',hp:100}};
-const held={red:{},blue:{}},speed=3.5;
+const p={red:{...start.red,color:'#df3038',hp:100,jumpHeight:0,jumpVelocity:0},blue:{...start.blue,color:'#2563df',hp:100,jumpHeight:0,jumpVelocity:0}};
+const held={red:{},blue:{}},speed=3.5,gravity=.55;
+function jump(n){const o=p[n];if(o.jumpHeight===0){o.jumpVelocity=11}}
 function ln(a,b,x,y,col,w){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke()}
-function fighter(o){let x=o.x,y=o.y,col=o.color;
+function fighter(o){let x=o.x,y=o.y-o.jumpHeight,col=o.color;
 ln(x,y+8,x-25,y+58,col,15);ln(x-25,y+58,x-36,y+82,col,13);ln(x,y+8,x+25,y+58,col,15);ln(x+25,y+58,x+36,y+82,col,13);
 ln(x-36,y+82,x-8,y+82,'#263449',10);ln(x+36,y+82,x+64,y+82,'#263449',10);
 ln(x,y-58,x-38,y-22,col,14);ln(x-38,y-22,x-45,y+4,col,12);ln(x,y-58,x+38,y-22,col,14);ln(x+38,y-22,x+45,y+4,col,12);
@@ -46,16 +48,19 @@ function bg(){let sky=g.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#79c
 g.fillStyle='#fff2b3';g.beginPath();g.arc(820,92,42,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';
 [[145,105],[600,130]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,23,0,7);g.arc(x+27,y-10,29,0,7);g.arc(x+57,y,22,0,7);g.fill()});
 g.fillStyle='#7cbd61';g.fillRect(0,435,960,105);g.fillStyle='#4e963e';g.fillRect(0,435,960,10);g.fillStyle='#6aaa51';for(let i=0;i<32;i++)g.fillRect(i*32+8,465+(i%3)*12,18,4)}
-function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];if(h.left)o.x-=speed;if(h.right)o.x+=speed;if(h.up)o.y-=speed;if(h.down)o.y+=speed;o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y))}}
-function draw(){g.clearRect(0,0,960,540);bg();g.textAlign='center';g.font='bold 24px system-ui';g.fillStyle='#9f2020';g.fillText('RED TEAM',p.red.x,48);g.fillStyle='#1746a0';g.fillText('BLUE TEAM',p.blue.x,48);fighter(p.red);fighter(p.blue)}
+function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];if(h.left)o.x-=speed;if(h.right)o.x+=speed;if(h.up)o.y-=speed;if(h.down)o.y+=speed;o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y));
+if(o.jumpVelocity!==0||o.jumpHeight>0){o.jumpHeight+=o.jumpVelocity;o.jumpVelocity-=gravity;if(o.jumpHeight<=0){o.jumpHeight=0;o.jumpVelocity=0}}}}
+function draw(){g.clearRect(0,0,960,540);bg();for(const n of ['red','blue']){const o=p[n];if(o.jumpHeight>0){g.beginPath();g.ellipse(o.x,o.y+86,34,8,0,0,Math.PI*2);g.fillStyle='rgba(30,50,30,.25)';g.fill()}}
+g.textAlign='center';g.font='bold 24px system-ui';g.fillStyle='#9f2020';g.fillText('RED TEAM',p.red.x,48);g.fillStyle='#1746a0';g.fillText('BLUE TEAM',p.blue.x,48);fighter(p.red);fighter(p.blue)}
 function refresh(){for(let n of ['red','blue']){document.getElementById(n+'Text').textContent=p[n].hp;document.getElementById(n+'Bar').style.width=p[n].hp+'%'}}
 function loop(){update();draw();requestAnimationFrame(loop)}
 const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}};
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k){e.preventDefault();held[n][d]=true}});
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k){e.preventDefault();held[n][d]=true}if(k==='f'){e.preventDefault();jump('red')}if(k==='l'){e.preventDefault();jump('blue')}});
 window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false});
 window.addEventListener('blur',()=>{held.red={};held.blue={}});
 document.querySelectorAll('[data-p]').forEach(b=>{let n=b.dataset.p,d=b.dataset.d;const on=e=>{e.preventDefault();held[n][d]=true},off=e=>{e.preventDefault();held[n][d]=false};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
-document.getElementById('reset').addEventListener('click',()=>{Object.assign(p.red,{...start.red,hp:100});Object.assign(p.blue,{...start.blue,hp:100});held.red={};held.blue={};refresh()});
+document.querySelectorAll('[data-jump]').forEach(b=>{const n=b.dataset.jump;b.addEventListener('pointerdown',e=>{e.preventDefault();jump(n)})});
+document.getElementById('reset').addEventListener('click',()=>{for(let n of ['red','blue'])Object.assign(p[n],{...start[n],hp:100,jumpHeight:0,jumpVelocity:0});held.red={};held.blue={};refresh()});
 refresh();draw();requestAnimationFrame(loop);
 })();
 </script>
