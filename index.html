@@ -69,6 +69,19 @@ function rock(x,z,sx,sy,sz,color=0x747c7b){
 for(let i=0;i<34;i++){const x=(Math.random()-.5)*38,z=(Math.random()-.5)*28;if(Math.abs(x)<7&&Math.abs(z)<5)continue;rock(x,z,.35+Math.random()*.8,.25+Math.random()*.6,.35+Math.random()*.8,[0x69716f,0x85877d,0x555f60][i%3])}
 for(let i=0;i<8;i++){rock(-19+i*5.4,-13-Math.random()*2,1.8+Math.random()*1.5,2+Math.random()*2,1.4,0x68777b)}
 
+// Distant mountain backdrop, with layered rocky peaks behind the arena.
+const mountainMats=[0x66777d,0x7e8988,0x596b73].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+for(let i=0;i<13;i++){
+ const height=5+Math.random()*7;
+ const peak=new THREE.Mesh(new THREE.ConeGeometry(3.2+Math.random()*2,height,7),mountainMats[i%mountainMats.length]);
+ peak.position.set(-27+i*4.5,height*.43,-20-Math.random()*2);
+ peak.rotation.y=Math.random()*0.5;
+ peak.castShadow=true;peak.receiveShadow=true;scene.add(peak);
+}
+const farGround=new THREE.Mesh(new THREE.PlaneGeometry(90,24),new THREE.MeshStandardMaterial({color:0x68766e,roughness:1}));
+farGround.rotation.x=-Math.PI/2;farGround.position.set(0,-.12,-22);farGround.receiveShadow=true;scene.add(farGround);
+
+
 function material(color,roughness=.85){return new THREE.MeshStandardMaterial({color,roughness})}
 function makeLimb(parent, a, b, radius, mat){
  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);
