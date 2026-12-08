@@ -24,75 +24,110 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <header><h1>STICK FIGURE WARS</h1><p>RED TEAM vs BLUE TEAM</p></header>
 <main>
 <div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
-<div class="arena"><canvas id="arena" width="960" height="540" aria-label="Red and blue stick figures on a grassy battlefield"></canvas></div>
+<div class="arena"><canvas id="arena" width="960" height="540" aria-label="Three-dimensional red and blue fighters in a rocky arena"></canvas></div>
 <div class="controls">
 <section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button></section>
 <section class="pad"><strong class="blue">BLUE PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
-<p class="note">Use the arrow buttons to walk around the rocky battlefield. Both players have a jump button.</p>
+<p class="note">3-D rocky arena! Red: WASD + F. Blue: arrow keys + L. Touch arrow buttons and JUMP buttons work too.</p>
 </main>
-<script>
-(()=>{
-const c=document.getElementById('arena'),g=c.getContext('2d');
-const start={red:{x:250,y:330},blue:{x:710,y:330}};
-const p={red:{...start.red,color:'#df3038',hp:100,jumpHeight:0,jumpVelocity:0},blue:{...start.blue,color:'#2563df',hp:100,jumpHeight:0,jumpVelocity:0}};
-const held={red:{},blue:{}},speed=3.5,gravity=.55;
-function jump(n){const o=p[n];if(o.jumpHeight===0){o.jumpVelocity=11}}
-function ln(a,b,x,y,col,w){g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke()}
-let gait=0;
-function fighter(o,n){let x=o.x,y=o.y-o.jumpHeight,col=o.color;
-const moving=!!o.walking;
-const phase=moving?Math.sin(gait+(n==='red'?0:Math.PI)):0;
-const airborne=o.jumpHeight>0;
-// Legs stay close to the hips and bend at the knees like human legs.
-// Walking uses a small front/back step, never a wide outward swing.
-const hipY=y+8;
-const hipLX=x-9,hipRX=x+9;
-const kneeLX=hipLX+(airborne?-7:phase*5);
-const kneeRX=hipRX+(airborne?7:-phase*5);
-const kneeY=airborne?y+43:y+48;
-const ankleLX=hipLX+(airborne?-15:phase*8);
-const ankleRX=hipRX+(airborne?15:-phase*8);
-const ankleY=airborne?y+65:y+82;
-ln(hipLX,hipY,kneeLX,kneeY,col,15);ln(kneeLX,kneeY,ankleLX,ankleY,col,13);
-ln(hipRX,hipY,kneeRX,kneeY,col,15);ln(kneeRX,kneeY,ankleRX,ankleY,col,13);
-ln(ankleLX,ankleY,ankleLX+20,ankleY,'#263449',10);ln(ankleRX,ankleY,ankleRX+20,ankleY,'#263449',10);
-// Arms swing opposite to the legs during a walk.
-const armSwing=airborne?5:phase*13;
-const leftElbowX=x-34-armSwing;
-const rightElbowX=x+34+armSwing;
-const leftHandX=x-45-armSwing*1.35;
-const rightHandX=x+45+armSwing*1.35;
-ln(x,y-58,leftElbowX,y-25,col,14);ln(leftElbowX,y-25,leftHandX,y+3,col,12);
-ln(x,y-58,rightElbowX,y-25,col,14);ln(rightElbowX,y-25,rightHandX,y+3,col,12);
-ln(x,y-76,x,y+12,col,18);g.beginPath();g.arc(x,y-105,28,0,Math.PI*2);g.fillStyle='#f2c9a5';g.fill();g.lineWidth=8;g.strokeStyle=col;g.stroke();
-g.fillStyle='#263449';g.beginPath();g.arc(x-9,y-108,3,0,7);g.arc(x+9,y-108,3,0,7);g.fill()}
-function bg(){let sky=g.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#83b8d1');sky.addColorStop(1,'#d9e5e8');g.fillStyle=sky;g.fillRect(0,0,960,540);
-g.fillStyle='#f4e5b0';g.beginPath();g.arc(820,92,38,0,7);g.fill();
-// Distant rocky ridges give the arena depth.
-g.fillStyle='#71818a';g.beginPath();g.moveTo(0,340);g.lineTo(110,210);g.lineTo(190,290);g.lineTo(300,185);g.lineTo(410,315);g.lineTo(535,220);g.lineTo(660,305);g.lineTo(790,195);g.lineTo(960,320);g.lineTo(960,455);g.lineTo(0,455);g.closePath();g.fill();
-g.fillStyle='#89969a';g.beginPath();g.moveTo(0,375);g.lineTo(130,270);g.lineTo(230,350);g.lineTo(355,250);g.lineTo(470,365);g.lineTo(610,270);g.lineTo(745,360);g.lineTo(875,260);g.lineTo(960,335);g.lineTo(960,455);g.lineTo(0,455);g.closePath();g.fill();
-// Uneven stone-covered ground.
-g.fillStyle='#777b70';g.fillRect(0,435,960,105);
-g.fillStyle='#555f5c';g.fillRect(0,435,960,9);
-for(let i=0;i<38;i++){let x=(i*83+29)%960,y=448+(i*37)%83,rx=8+(i*7)%19,ry=4+(i*5)%9;g.beginPath();g.ellipse(x,y,rx,ry,(i%5)*.16,0,Math.PI*2);g.fillStyle=i%3===0?'#9b9d91':i%3===1?'#626d6a':'#85887d';g.fill();g.beginPath();g.ellipse(x-rx*.2,y-ry*.25,rx*.48,ry*.25,0,0,Math.PI*2);g.fillStyle='#b0b0a2';g.fill()}
-[[65,390,45,25],[260,400,32,20],[520,385,54,27],[845,397,40,23]].forEach(([x,y,rx,ry])=>{g.beginPath();g.ellipse(x,y,rx,ry,-.12,0,Math.PI*2);g.fillStyle='#626b6b';g.fill();g.beginPath();g.ellipse(x-9,y-8,rx*.45,ry*.35,-.12,0,Math.PI*2);g.fillStyle='#a2aaa5';g.fill()})}
-function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];const dx=(h.axisX||0)+(h.left?-1:0)+(h.right?1:0),dy=(h.axisY||0)+(h.up?-1:0)+(h.down?1:0);const mag=Math.hypot(dx,dy)||1;const mx=dx/mag*Math.min(1,Math.hypot(dx,dy)),my=dy/mag*Math.min(1,Math.hypot(dx,dy));o.walking=Math.hypot(mx,my)>.08;if(o.walking){o.x+=mx*speed;o.y+=my*speed}o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y));
-if(o.jumpVelocity!==0||o.jumpHeight>0){o.jumpHeight+=o.jumpVelocity;o.jumpVelocity-=gravity;if(o.jumpHeight<=0){o.jumpHeight=0;o.jumpVelocity=0}}}}
-function draw(){g.clearRect(0,0,960,540);bg();for(const n of ['red','blue']){const o=p[n];if(o.jumpHeight>0){g.beginPath();g.ellipse(o.x,o.y+86,34,8,0,0,Math.PI*2);g.fillStyle='rgba(30,50,30,.25)';g.fill()}}
-g.textAlign='center';g.font='bold 24px system-ui';g.fillStyle='#9f2020';g.fillText('RED TEAM',p.red.x,48);g.fillStyle='#1746a0';g.fillText('BLUE TEAM',p.blue.x,48);if(p.red.walking||p.blue.walking)gait+=.16;fighter(p.red,'red');fighter(p.blue,'blue')}
-function refresh(){for(let n of ['red','blue']){document.getElementById(n+'Text').textContent=p[n].hp;document.getElementById(n+'Bar').style.width=p[n].hp+'%'}}
-function loop(){update();draw();requestAnimationFrame(loop)}
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const arena = document.querySelector('.arena');
+arena.innerHTML = '<div id="world" style="width:100%;aspect-ratio:16/9;min-height:260px;touch-action:none"></div>';
+const host = document.getElementById('world');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bc8d9);
+scene.fog = new THREE.Fog(0x9bc8d9, 24, 62);
+const camera = new THREE.PerspectiveCamera(48, 16/9, 0.1, 120);
+camera.position.set(0, 11, 19);
+camera.lookAt(0, 1.2, 0);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+host.appendChild(renderer.domElement);
+renderer.domElement.style.width='100%';
+renderer.domElement.style.height='100%';
+renderer.domElement.style.display='block';
+function resize(){const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(host);resize();
+
+scene.add(new THREE.HemisphereLight(0xeaf7ff,0x555044,2.0));
+const sun=new THREE.DirectionalLight(0xfff0d7,2.3);sun.position.set(-8,15,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(44,36),new THREE.MeshStandardMaterial({color:0x77796f,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(44,22,0x666a62,0x85877e);grid.position.y=-.06;scene.add(grid);
+
+function rock(x,z,sx,sy,sz,color=0x747c7b){
+ const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color,roughness:1}));
+ m.position.set(x,sy*.48,z);m.scale.set(sx,sy,sz);m.rotation.set(Math.random()*.3,Math.random()*3,Math.random()*.2);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+}
+for(let i=0;i<34;i++){const x=(Math.random()-.5)*38,z=(Math.random()-.5)*28;if(Math.abs(x)<7&&Math.abs(z)<5)continue;rock(x,z,.35+Math.random()*.8,.25+Math.random()*.6,.35+Math.random()*.8,[0x69716f,0x85877d,0x555f60][i%3])}
+for(let i=0;i<8;i++){rock(-19+i*5.4,-13-Math.random()*2,1.8+Math.random()*1.5,2+Math.random()*2,1.4,0x68777b)}
+
+function material(color,roughness=.85){return new THREE.MeshStandardMaterial({color,roughness})}
+function makeLimb(parent, a, b, radius, mat){
+ const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.78,radius,d.length(),10),mat);
+ mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;parent.add(mesh);return mesh;
+}
+function makeFighter(color,x,z){
+ const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);
+ const suit=material(color),skin=material(0xf0c7a3),dark=material(0x273447),joint=material(color);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.78,5,10),suit);torso.position.y=1.65;torso.castShadow=true;root.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skin);head.position.y=2.48;head.castShadow=true;root.add(head);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.30,14,8,0,Math.PI*2,0,Math.PI*.48),dark);hair.position.y=2.55;root.add(hair);
+ const eyes=new THREE.Mesh(new THREE.BoxGeometry(.23,.045,.025),dark);eyes.position.set(0,2.49,.275);root.add(eyes);
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.42,2.02,0);root.add(shoulder);
+  makeLimb(shoulder,[0,0,0],[side*.08,-.48,0],.12,suit);
+  makeLimb(shoulder,[side*.08,-.48,0],[side*.1,-.88,.06],.095,skin);
+  arms.push(shoulder);
+  const hip=new THREE.Group();hip.position.set(side*.19,1.22,0);root.add(hip);
+  makeLimb(hip,[0,0,0],[side*.035,-.48,0],.14,suit);
+  makeLimb(hip,[side*.035,-.48,0],[side*.04,-.98,.10],.105,dark);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.43),dark);foot.position.set(side*.04,-1.02,.22);foot.castShadow=true;hip.add(foot);
+  legs.push(hip);
+ }
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x202b2c,transparent:true,opacity:.22}));
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;root.add(shadow);
+ return {root,arms,legs,shadow,walking:false,jump:0,jumpV:0,hp:100};
+}
+const players={red:makeFighter(0xd9363e,-5,1),blue:makeFighter(0x2868df,5,-1)};
+const held={red:{},blue:{}};
 const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}};
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k){e.preventDefault();held[n][d]=true}if(k==='f'){e.preventDefault();jump('red')}if(k==='l'){e.preventDefault();jump('blue')}});
-window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false});
+function jump(n){const p=players[n];if(p.jump===0)p.jumpV=0.22}
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k){held[n][d]=true;e.preventDefault()}if(k==='f')jump('red');if(k==='l')jump('blue')});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false});
 window.addEventListener('blur',()=>{held.red={};held.blue={}});
-// Touch arrow pads work for both players.
-document.querySelectorAll('[data-p][data-d]').forEach(b=>{const n=b.dataset.p,d=b.dataset.d;const down=e=>{e.preventDefault();held[n][d]=true};const up=e=>{e.preventDefault();held[n][d]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
-document.querySelectorAll('[data-jump]').forEach(b=>{const n=b.dataset.jump;b.addEventListener('pointerdown',e=>{e.preventDefault();jump(n)})});
-document.getElementById('reset').addEventListener('click',()=>{for(let n of ['red','blue'])Object.assign(p[n],{...start[n],hp:100,jumpHeight:0,jumpVelocity:0});held.red={};held.blue={};refresh()});
-refresh();draw();requestAnimationFrame(loop);
-})();
+document.querySelectorAll('[data-p][data-d]').forEach(b=>{
+ const n=b.dataset.p,d=b.dataset.d;
+ const down=e=>{e.preventDefault();held[n][d]=true};
+ const up=e=>{e.preventDefault();held[n][d]=false};
+ b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);
+});
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();jump(b.dataset.jump)}));
+function update(){
+ for(const n of ['red','blue']){
+  const p=players[n],h=held[n];let dx=(h.left?-1:0)+(h.right?1:0),dz=(h.up?-1:0)+(h.down?1:0);
+  const len=Math.hypot(dx,dz);if(len>0){dx/=len;dz/=len;p.root.position.x+=dx*.105;p.root.position.z+=dz*.105}
+  p.root.position.x=THREE.MathUtils.clamp(p.root.position.x,-18,18);p.root.position.z=THREE.MathUtils.clamp(p.root.position.z,-11,11);
+  p.walking=len>0;
+  if(p.jumpV!==0||p.jump>0){p.jump+=p.jumpV;p.jumpV-=.012;if(p.jump<=0){p.jump=0;p.jumpV=0}}
+  p.root.position.y=p.jump;p.shadow.scale.setScalar(1-p.jump*.8);
+ }
+}
+let tick=0;
+function animate(){requestAnimationFrame(animate);update();tick+=.12;
+ for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8;p.arms[1].rotation.x=wave*.8}
+ renderer.render(scene,camera);
+}
+document.getElementById('reset').addEventListener('click',()=>{players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}});
+animate();
 </script>
 </body></html>
