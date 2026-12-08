@@ -11,8 +11,9 @@ canvas{display:block;width:100%;height:auto;touch-action:none}.hud{display:flex;
 .team{width:46%;font-weight:800}.red{color:#ff7777}.blue{color:#78aaff;text-align:right}
 .health{height:16px;margin-top:5px;background:#334155;border:2px solid #64748b;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#22c55e}
 .controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.pad{padding:10px 5px;border:1px solid #475569;border-radius:12px;background:#1e293b;text-align:center}
-.pad strong{display:block;margin-bottom:8px}.joystick{width:132px;height:132px;margin:8px auto 0;border-radius:50%;background:radial-gradient(circle,#334155 0 34%,#1e293b 36% 68%,#475569 70% 100%);border:3px solid #64748b;position:relative;touch-action:none;display:grid;place-items:center;user-select:none}
-.stick{width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#cbd5e1,#64748b);border:3px solid #e2e8f0;box-shadow:0 3px 8px #0008;pointer-events:none;transform:translate(0,0)}
+.pad strong{display:block;margin-bottom:8px}.padgrid{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,42px);gap:5px;justify-content:center;margin:8px auto 0}
+.padgrid button{min-height:40px}
+.empty{visibility:hidden}
 button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white;font-size:20px;font-weight:800;touch-action:none}
 .jump-button{display:block;width:min(100%,190px);margin:8px auto 0;background:#a16207;font-size:16px;min-height:42px}
 .actions{text-align:center;margin-top:12px}.reset{padding:10px 22px;font-size:16px;background:#2563eb}.note{text-align:center;color:#cbd5e1;font-size:13px}
@@ -25,11 +26,11 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
 <div class="arena"><canvas id="arena" width="960" height="540" aria-label="Red and blue stick figures on a grassy battlefield"></canvas></div>
 <div class="controls">
-<section class="pad"><strong class="red">RED PLAYER · WASD</strong><div class="joystick" data-stick="red" aria-label="Red player joystick"><div class="stick"></div></div><button class="jump-button" data-jump="red">JUMP · F</button></section>
-<section class="pad"><strong class="blue">BLUE PLAYER · ARROWS</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP · L</button></section>
+<section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button></section>
+<section class="pad"><strong class="blue">BLUE PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
-<p class="note">Put your thumb on the joystick and drag to move in any direction. Red: WASD + F. Blue: arrow keys + L.</p>
+<p class="note">Use the arrow buttons to walk around the rocky battlefield. Both players have a jump button.</p>
 </main>
 <script>
 (()=>{
@@ -67,10 +68,16 @@ ln(x,y-58,leftElbowX,y-25,col,14);ln(leftElbowX,y-25,leftHandX,y+3,col,12);
 ln(x,y-58,rightElbowX,y-25,col,14);ln(rightElbowX,y-25,rightHandX,y+3,col,12);
 ln(x,y-76,x,y+12,col,18);g.beginPath();g.arc(x,y-105,28,0,Math.PI*2);g.fillStyle='#f2c9a5';g.fill();g.lineWidth=8;g.strokeStyle=col;g.stroke();
 g.fillStyle='#263449';g.beginPath();g.arc(x-9,y-108,3,0,7);g.arc(x+9,y-108,3,0,7);g.fill()}
-function bg(){let sky=g.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#79c5ed');sky.addColorStop(1,'#e8f7ff');g.fillStyle=sky;g.fillRect(0,0,960,540);
-g.fillStyle='#fff2b3';g.beginPath();g.arc(820,92,42,0,7);g.fill();g.fillStyle='rgba(255,255,255,.9)';
-[[145,105],[600,130]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,23,0,7);g.arc(x+27,y-10,29,0,7);g.arc(x+57,y,22,0,7);g.fill()});
-g.fillStyle='#7cbd61';g.fillRect(0,435,960,105);g.fillStyle='#4e963e';g.fillRect(0,435,960,10);g.fillStyle='#6aaa51';for(let i=0;i<32;i++)g.fillRect(i*32+8,465+(i%3)*12,18,4)}
+function bg(){let sky=g.createLinearGradient(0,0,0,540);sky.addColorStop(0,'#83b8d1');sky.addColorStop(1,'#d9e5e8');g.fillStyle=sky;g.fillRect(0,0,960,540);
+g.fillStyle='#f4e5b0';g.beginPath();g.arc(820,92,38,0,7);g.fill();
+// Distant rocky ridges give the arena depth.
+g.fillStyle='#71818a';g.beginPath();g.moveTo(0,340);g.lineTo(110,210);g.lineTo(190,290);g.lineTo(300,185);g.lineTo(410,315);g.lineTo(535,220);g.lineTo(660,305);g.lineTo(790,195);g.lineTo(960,320);g.lineTo(960,455);g.lineTo(0,455);g.closePath();g.fill();
+g.fillStyle='#89969a';g.beginPath();g.moveTo(0,375);g.lineTo(130,270);g.lineTo(230,350);g.lineTo(355,250);g.lineTo(470,365);g.lineTo(610,270);g.lineTo(745,360);g.lineTo(875,260);g.lineTo(960,335);g.lineTo(960,455);g.lineTo(0,455);g.closePath();g.fill();
+// Uneven stone-covered ground.
+g.fillStyle='#777b70';g.fillRect(0,435,960,105);
+g.fillStyle='#555f5c';g.fillRect(0,435,960,9);
+for(let i=0;i<38;i++){let x=(i*83+29)%960,y=448+(i*37)%83,rx=8+(i*7)%19,ry=4+(i*5)%9;g.beginPath();g.ellipse(x,y,rx,ry,(i%5)*.16,0,Math.PI*2);g.fillStyle=i%3===0?'#9b9d91':i%3===1?'#626d6a':'#85887d';g.fill();g.beginPath();g.ellipse(x-rx*.2,y-ry*.25,rx*.48,ry*.25,0,0,Math.PI*2);g.fillStyle='#b0b0a2';g.fill()}
+[[65,390,45,25],[260,400,32,20],[520,385,54,27],[845,397,40,23]].forEach(([x,y,rx,ry])=>{g.beginPath();g.ellipse(x,y,rx,ry,-.12,0,Math.PI*2);g.fillStyle='#626b6b';g.fill();g.beginPath();g.ellipse(x-9,y-8,rx*.45,ry*.35,-.12,0,Math.PI*2);g.fillStyle='#a2aaa5';g.fill()})}
 function update(){for(let n of ['red','blue']){let h=held[n],o=p[n];const dx=(h.axisX||0)+(h.left?-1:0)+(h.right?1:0),dy=(h.axisY||0)+(h.up?-1:0)+(h.down?1:0);const mag=Math.hypot(dx,dy)||1;const mx=dx/mag*Math.min(1,Math.hypot(dx,dy)),my=dy/mag*Math.min(1,Math.hypot(dx,dy));o.walking=Math.hypot(mx,my)>.08;if(o.walking){o.x+=mx*speed;o.y+=my*speed}o.x=Math.max(55,Math.min(905,o.x));o.y=Math.max(155,Math.min(350,o.y));
 if(o.jumpVelocity!==0||o.jumpHeight>0){o.jumpHeight+=o.jumpVelocity;o.jumpVelocity-=gravity;if(o.jumpHeight<=0){o.jumpHeight=0;o.jumpVelocity=0}}}}
 function draw(){g.clearRect(0,0,960,540);bg();for(const n of ['red','blue']){const o=p[n];if(o.jumpHeight>0){g.beginPath();g.ellipse(o.x,o.y+86,34,8,0,0,Math.PI*2);g.fillStyle='rgba(30,50,30,.25)';g.fill()}}
@@ -81,8 +88,8 @@ const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k){e.preventDefault();held[n][d]=true}if(k==='f'){e.preventDefault();jump('red')}if(k==='l'){e.preventDefault();jump('blue')}});
 window.addEventListener('keyup',e=>{let k=e.key.toLowerCase();for(let n of ['red','blue'])for(let d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false});
 window.addEventListener('blur',()=>{held.red={};held.blue={}});
-// Thumb joysticks: drag the knob in any direction to walk smoothly.
-document.querySelectorAll('[data-stick]').forEach(pad=>{const n=pad.dataset.stick,knob=pad.querySelector('.stick');let activeId=null;function move(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const limit=r.width*.29,len=Math.hypot(dx,dy);if(len>limit){dx=dx/len*limit;dy=dy/len*limit}held[n].axisX=dx/limit;held[n].axisY=dy/limit;knob.style.transform='translate('+dx+'px,'+dy+'px)'}function stop(e){if(activeId!==e.pointerId)return;activeId=null;held[n].axisX=0;held[n].axisY=0;knob.style.transform='translate(0,0)'}pad.addEventListener('pointerdown',e=>{e.preventDefault();activeId=e.pointerId;pad.setPointerCapture(activeId);move(e)});pad.addEventListener('pointermove',e=>{if(activeId===e.pointerId){e.preventDefault();move(e)}});pad.addEventListener('pointerup',stop);pad.addEventListener('pointercancel',stop)});
+// Touch arrow pads work for both players.
+document.querySelectorAll('[data-p][data-d]').forEach(b=>{const n=b.dataset.p,d=b.dataset.d;const down=e=>{e.preventDefault();held[n][d]=true};const up=e=>{e.preventDefault();held[n][d]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
 document.querySelectorAll('[data-jump]').forEach(b=>{const n=b.dataset.jump;b.addEventListener('pointerdown',e=>{e.preventDefault();jump(n)})});
 document.getElementById('reset').addEventListener('click',()=>{for(let n of ['red','blue'])Object.assign(p[n],{...start[n],hp:100,jumpHeight:0,jumpVelocity:0});held.red={};held.blue={};refresh()});
 refresh();draw();requestAnimationFrame(loop);
