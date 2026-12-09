@@ -8,7 +8,10 @@
 header{text-align:center;padding:14px 10px 6px}h1{margin:0;font-size:clamp(25px,5vw,40px)}header p{margin:4px;color:#cbd5e1}
 main{width:min(100%,1040px);margin:auto;padding:8px 12px 22px}.arena{position:relative;overflow:hidden;border:3px solid #dbeafe;border-radius:15px;background:#8fd0ef}
 #endScreen{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;background:rgba(8,15,28,.82);z-index:5;padding:20px}
-#endScreen.show{display:flex}#endTitle{font-size:clamp(34px,8vw,68px);font-weight:1000;letter-spacing:2px;text-shadow:0 4px 14px #000}#endReward{font-size:clamp(17px,3vw,25px);font-weight:800;color:#facc15}#playAgain{padding:12px 24px;background:#2563eb;font-size:17px}
+#endScreen.show{display:flex}#endTitle{font-size:clamp(34px,8vw,68px);font-weight:1000;letter-spacing:2px;text-shadow:0 4px 14px #000}#endReward{font-size:clamp(17px,3vw,25px);font-weight:800;color:#facc15}#playAgain{padding:12px 24px;background:#2563eb;font-size:17px;animation:buttonPulse 1.2s infinite alternate}
+@keyframes buttonPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+#endScreen.show #endTitle{animation:winPop .55s cubic-bezier(.2,1.5,.4,1)}
+@keyframes winPop{from{transform:scale(.25) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
 canvas{display:block;width:100%;height:auto;touch-action:none}.hud{display:flex;justify-content:space-between;gap:16px;padding:12px 4px 4px}
 .team{width:46%;font-weight:800}.red{color:#ff7777}.blue{color:#78aaff;text-align:right}
 .health{height:16px;margin-top:5px;background:#334155;border:2px solid #64748b;border-radius:20px;overflow:hidden}.fill{height:100%;width:100%;background:#22c55e}
@@ -136,16 +139,19 @@ function makeFighter(color,x,z){
  let gearKind='sword';buildGear(gearKind);
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x202b2c,transparent:true,opacity:.22}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;root.add(shadow);
- return {root,arms,legs,shadow,gear,shieldGear,buildGear,gearKind,walking:false,blocking:false,jump:0,jumpV:0,hp:100,hitTime:0,hitCooldown:0,throwCooldown:0};
+ return {root,arms,legs,shadow,gear,shieldGear,torso,head,suit,buildGear,gearKind,walking:false,blocking:false,jump:0,jumpV:0,hp:100,hitTime:0,hurtTime:0,hitCooldown:0,throwCooldown:0};
 }
 const players={red:makeFighter(0xd9363e,-5,1),blue:makeFighter(0x2868df,5,-1)};
 const held={red:{},blue:{}};
 const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}};
 function jump(n){const p=players[n];if(p.jump===0)p.jumpV=0.22}
 const projectiles=[];
+const effects=[];
+function burst(position,color,count=10){for(let i=0;i<count;i++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.035,6,6),new THREE.MeshBasicMaterial({color,transparent:true}));dot.position.copy(position);scene.add(dot);effects.push({mesh:dot,velocity:new THREE.Vector3((Math.random()-.5)*.16,Math.random()*.16,(Math.random()-.5)*.16),life:22});}}
+function updateEffects(){for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.mesh.position.add(e.velocity);e.velocity.y-=.006;e.life--;e.mesh.scale.multiplyScalar(.97);if(e.life<=0){scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();effects.splice(i,1);}}}
 function updateHud(n){const p=players[n];document.getElementById(n+'Text').textContent=Math.max(0,Math.ceil(p.hp));document.getElementById(n+'Bar').style.width=Math.max(0,p.hp)+'%';}
 function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=18;
- if(p.root.position.distanceTo(other.root.position)<2.9){const damage=other.blocking&&other.gearKind==='sword'?Math.ceil((p.gearKind==='hammer'?18:12)*.2):(p.gearKind==='hammer'?18:12);other.hp=Math.max(0,other.hp-damage);updateHud(n==='red'?'blue':'red');if(other.hp<=0)finishGame(n);}}
+ if(p.root.position.distanceTo(other.root.position)<2.9){const blocked=other.blocking&&other.gearKind==='sword';const damage=blocked?Math.ceil((p.gearKind==='hammer'?18:12)*.2):(p.gearKind==='hammer'?18:12);other.hp=Math.max(0,other.hp-damage);other.hurtTime=blocked?4:16;burst(other.root.position.clone().add(new THREE.Vector3(0,1.55,.55)),blocked?0x7dd3fc:0xffd166,blocked?14:9);updateHud(n==='red'?'blue':'red');if(other.hp<=0)finishGame(n);}}
 function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;
  const arrowGroup=new THREE.Group();
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.9,8),material(0x8b5a2b));shaft.rotation.x=Math.PI/2;shaft.position.z=.05;arrowGroup.add(shaft);
@@ -190,17 +196,38 @@ function update(){
   const len=Math.hypot(dx,dz);if(len>0){dx/=len;dz/=len;p.root.position.x+=dx*.105;p.root.position.z+=dz*.105}
   p.root.position.x=THREE.MathUtils.clamp(p.root.position.x,-18,18);p.root.position.z=THREE.MathUtils.clamp(p.root.position.z,-11,11);
   p.walking=len>0||(n==='blue'&&aiDistance>2.25&&blue.hp>0&&red.hp>0);
-  if(p.hitTime>0)p.hitTime--;if(p.hitCooldown>0)p.hitCooldown--;if(p.throwCooldown>0)p.throwCooldown--;
+  if(p.hitTime>0)p.hitTime--;if(p.hurtTime>0)p.hurtTime--;if(p.hitCooldown>0)p.hitCooldown--;if(p.throwCooldown>0)p.throwCooldown--;
   if(p.jumpV!==0||p.jump>0){p.jump+=p.jumpV;p.jumpV-=.012;if(p.jump<=0){p.jump=0;p.jumpV=0}}
   p.root.position.y=p.jump;p.shadow.scale.setScalar(1-p.jump*.8);
  }
 }
 let tick=0;
-function animate(){requestAnimationFrame(animate);update();tick+=.12;
- for(const n of ['red','blue']){const p=players[n],wave=p.walking?Math.sin(tick+(n==='blue'?Math.PI:0))*.55:0;const phase=p.hitTime>0?1-p.hitTime/18:0;const chop=phase<.68?phase/.68:1-(phase-.68)/.32;const chopAngle=p.hitTime>0?(-.28+Math.max(0,chop)*2.25):0;p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;p.arms[0].rotation.x=-wave*.8;p.arms[1].rotation.x=wave*.8;p.arms[1].rotation.y=0;p.arms[1].rotation.z=0;p.gear.rotation.set(chopAngle,0,0);p.arms[0].rotation.z=p.blocking&&p.gearKind==='sword'?-1.15:(p.hitTime>0?.12:0);p.shieldGear.rotation.x=p.blocking&&p.gearKind==='sword'?-0.28:0}
+function animate(){requestAnimationFrame(animate);update();updateEffects();tick+=.12;
+ for(const n of ['red','blue']){
+  const p=players[n],offset=n==='blue'?Math.PI:0;
+  const wave=p.walking?Math.sin(tick*1.8+offset)*.62:Math.sin(tick+offset)*.035;
+  const bounce=p.walking?Math.abs(Math.sin(tick*1.8+offset))*.09:Math.sin(tick*2+offset)*.025;
+  const phase=p.hitTime>0?1-p.hitTime/18:0;
+  const chop=phase<.68?phase/.68:1-(phase-.68)/.32;
+  const chopAngle=p.hitTime>0?(-.32+Math.max(0,chop)*2.35):0;
+  const block=p.blocking&&p.gearKind==='sword';
+  p.root.position.y=p.jump+bounce;
+  p.root.rotation.z=p.hurtTime>0?Math.sin(p.hurtTime*.7)*.12:(p.walking?Math.sin(tick*1.8+offset)*.025:0);
+  p.torso.scale.y=1+(p.walking?Math.sin(tick*3.6+offset)*.025:Math.sin(tick*2+offset)*.012);
+  p.head.rotation.z=p.hurtTime>0?-.18:Math.sin(tick+offset)*.035;
+  p.suit.emissive.setHex(p.hurtTime>0?0x661111:0x000000);
+  p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;
+  p.arms[0].rotation.x=block?-.35:-wave*.8;
+  p.arms[1].rotation.x=p.hitTime>0?chopAngle:wave*.8;
+  p.arms[1].rotation.y=0;p.arms[1].rotation.z=p.hitTime>0?-.18:0;
+  p.gear.rotation.set(p.hitTime>0?chopAngle:0,0,0);
+  p.arms[0].rotation.z=block?-1.15:(p.hitTime>0?.12:-wave*.12);
+  p.shieldGear.rotation.x=block?-.28+Math.sin(tick*12)*.035:0;
+  p.shieldGear.rotation.z=block?Math.sin(tick*8)*.045:0;
+ }
  renderer.render(scene,camera);
 }
-function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].blocking=false;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
+function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hurtTime=0;players[n].blocking=false;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
 document.getElementById('reset').addEventListener('click',resetGame);
 document.getElementById('playAgain').addEventListener('click',resetGame);
 animate();
