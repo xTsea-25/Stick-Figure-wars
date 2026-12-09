@@ -91,6 +91,27 @@ const farGround=new THREE.Mesh(new THREE.PlaneGeometry(90,24),new THREE.MeshStan
 farGround.rotation.x=-Math.PI/2;farGround.position.set(0,-.12,-22);farGround.receiveShadow=true;scene.add(farGround);
 
 
+// Extra animated arena decorations: drifting clouds, floating lights, and spinning stones.
+const skyClouds=[];
+for(let i=0;i<5;i++){
+ const cloud=new THREE.Group();
+ for(let j=0;j<4;j++){
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(.7+Math.random()*.45,10,8),new THREE.MeshBasicMaterial({color:0xe8f4f5,transparent:true,opacity:.42}));
+  puff.position.set((j-1.5)*.72,Math.random()*.22,0);puff.scale.y=.55;cloud.add(puff);
+ }
+ cloud.position.set(-18+i*9,8+(i%2)*1.2,-17);scene.add(cloud);skyClouds.push(cloud);
+}
+const skyMotes=[];
+for(let i=0;i<12;i++){
+ const mote=new THREE.Mesh(new THREE.OctahedronGeometry(.12+Math.random()*.09),new THREE.MeshBasicMaterial({color:i%2?0x8be9ff:0xffd66b}));
+ mote.position.set((Math.random()-.5)*28,1+Math.random()*4,(Math.random()-.5)*18);scene.add(mote);
+ skyMotes.push({mesh:mote,phase:Math.random()*Math.PI*2,baseY:mote.position.y});
+}
+const spinStones=[];
+for(let i=0;i<6;i++){
+ const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.22+Math.random()*.16,0),new THREE.MeshStandardMaterial({color:0x8d9b9c,roughness:.9}));
+ stone.position.set(-15+i*6, .35+Math.random()*.25, -8-(i%2)*2);scene.add(stone);spinStones.push(stone);
+}
 function material(color,roughness=.85){return new THREE.MeshStandardMaterial({color,roughness})}
 function makeLimb(parent, a, b, radius, mat){
  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);
@@ -201,7 +222,7 @@ function update(){
   p.root.position.y=p.jump;p.shadow.scale.setScalar(1-p.jump*.8);
  }
 }
-let tick=0;
+function blockingScale(blocking,t){return blocking?1+Math.sin(t*10)*.025:1;}\nlet tick=0;
 function animate(){requestAnimationFrame(animate);update();updateEffects();tick+=.12;
  for(const n of ['red','blue']){
   const p=players[n],offset=n==='blue'?Math.PI:0;
@@ -224,6 +245,29 @@ function animate(){requestAnimationFrame(animate);update();updateEffects();tick+
   p.arms[0].rotation.z=block?-1.15:(p.hitTime>0?.12:-wave*.12);
   p.shieldGear.rotation.x=block?-.28+Math.sin(tick*12)*.035:0;
   p.shieldGear.rotation.z=block?Math.sin(tick*8)*.045:0;
+ }
+ // 20 animation beats: 14 fighter motions plus 6 living-arena motions.
+ for(let i=0;i<skyClouds.length;i++){const c=skyClouds[i];c.position.x+=.003+(i%2)*.001;c.position.y=8+(i%2)*1.2+Math.sin(tick*.35+i)*.12;if(c.position.x>24)c.position.x=-24;}
+ for(let i=0;i<skyMotes.length;i++){const m=skyMotes[i];m.mesh.position.y=m.baseY+Math.sin(tick*1.8+m.phase)*.35;m.mesh.rotation.x+=.018;m.mesh.rotation.y+=.025;m.mesh.scale.setScalar(.75+(.25+.25*Math.sin(tick*2.5+m.phase)));}
+ for(let i=0;i<spinStones.length;i++){const s=spinStones[i];s.rotation.x+=.004+(i%3)*.002;s.rotation.y+=.009;s.position.y=.38+Math.sin(tick*1.4+i)*.12;}
+ for(const n of ['red','blue']){
+  const p=players[n],phaseOffset=n==='red'?0:Math.PI;
+  const idle=Math.sin(tick*.7+phaseOffset);
+  const moving=p.walking?1:0;
+  // Extra fighter motions: shoulder roll, torso twist, head nod, hand sway,
+  // knee bounce, foot lift, landing squash, and a tiny weapon glint pulse.
+  p.torso.rotation.z=Math.sin(tick*1.1+phaseOffset)*.018+(p.hurtTime>0?-.08:0);
+  p.torso.rotation.x=Math.sin(tick*.9+phaseOffset)*.012;
+  p.head.position.y=2.48+Math.sin(tick*1.6+phaseOffset)*.018;
+  p.head.rotation.x=Math.sin(tick*1.3+phaseOffset)*.025;
+  p.arms[0].rotation.y=Math.sin(tick*1.5+phaseOffset)*.035;
+  p.arms[1].rotation.y=Math.sin(tick*1.7+phaseOffset)*.045;
+  p.legs[0].rotation.z=Math.sin(tick*2+phaseOffset)*.018*moving;
+  p.legs[1].rotation.z=-Math.sin(tick*2+phaseOffset)*.018*moving;
+  p.root.rotation.x=Math.sin(tick*1.2+phaseOffset)*.012;
+  p.shadow.scale.setScalar((1-p.jump*.8)*(1+Math.max(0,Math.sin(tick*1.8+phaseOffset))*.025));
+  if(p.gear.children[0])p.gear.children[0].rotation.y=Math.sin(tick*2.2+phaseOffset)*.045;
+  p.shieldGear.scale.setScalar(blockingScale(p.blocking,tick));
  }
  renderer.render(scene,camera);
 }
