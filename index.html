@@ -229,7 +229,7 @@ document.querySelectorAll('[data-block]').forEach(b=>{const p=players[b.dataset.
 document.querySelectorAll('[data-hit]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();hit(b.dataset.hit)}));
 document.querySelectorAll('[data-throw]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwThing(b.dataset.throw)}));
 document.querySelectorAll('[data-fire]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwFireball(b.dataset.fire)}));
-document.querySelectorAll('[data-gear]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const p=players[b.dataset.gear];p.gearKind=b.dataset.kind;p.buildGear(p.gearKind);p.bowString=p.gearKind==='bow'?p.gear.children[0]?.children[1]||null:null}));
+document.querySelectorAll('[data-gear]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const p=players[b.dataset.gear];p.gearKind=b.dataset.kind;p.buildGear(p.gearKind);p.bowString=p.gearKind==='bow'?p.gear.children[0]?.children[2]||null:null}));
 function update(){
  if(gameOver)return;
  // Blue is controlled by the computer: it follows Red and attacks when close.
