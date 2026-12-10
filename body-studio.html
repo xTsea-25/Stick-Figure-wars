@@ -19,12 +19,12 @@ button{border:1px solid #d4dae3;border-radius:11px;background:#fff;color:#253044
 <div class="panel"><h1>Human Head Studio</h1><div class="sub">Head model · face, ears, hair and neck · white studio</div></div>
 <div class="controls"><button id="front">Front view</button><button id="side">Side view</button></div>
 <div class="tip">Full character view · Drag to rotate · Pinch to zoom</div><div id="loadStatus" style="position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 16px;border-radius:12px;background:#fff;border:1px solid #dce1e8;box-shadow:0 4px 20px #0002;font:600 14px system-ui;color:#253044">Loading 3D character…</div>
-<script type="module">
+<script>\naddEventListener('error',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='3D error: '+(e.message||'unknown startup problem');}});\naddEventListener('unhandledrejection',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='3D loading error: '+(e.reason?.message||String(e.reason)||'unknown error');}});\n</script>\n<script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf7f8fa);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(0,2.35,8.2);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.querySelector('#stage').appendChild(renderer.domElement);document.querySelector('#loadStatus').style.display='none';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.querySelector('#stage').appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.55,0);controls.enableDamping=true;controls.minDistance=3.5;controls.maxDistance=12;controls.maxPolarAngle=Math.PI*.49;
 scene.add(new THREE.HemisphereLight(0xffffff,0xd7dce4,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(4,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=7;key.shadow.camera.bottom=-3;scene.add(key);
@@ -115,7 +115,7 @@ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.9,48),new THREE.MeshBasicM
 document.querySelector('#front').onclick=()=>{camera.position.set(0,2.35,8.2);controls.target.set(0,1.55,0);};
 document.querySelector('#side').onclick=()=>{camera.position.set(8.2,2.35,0);controls.target.set(0,1.55,0);};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+document.querySelector('#loadStatus').style.display='none';
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-addEventListener('error',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='The 3D studio had a startup problem: '+(e.message||'please refresh the page');}});
 </script>
 </body></html>
