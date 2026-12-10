@@ -136,9 +136,24 @@ function makeLimb(parent, a, b, radius, mat){
 function makeFighter(color,x,z){
  const root=new THREE.Group();root.position.set(x,0,z);root.rotation.y=x<0?Math.PI/2:-Math.PI/2;scene.add(root);
  const suit=material(color),skin=material(0xf0c7a3),dark=material(0x273447),joint=material(color);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.78,5,10),suit);torso.position.y=1.65;torso.castShadow=true;root.add(torso);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.78,8,16),suit);torso.position.y=1.65;torso.castShadow=true;torso.receiveShadow=true;root.add(torso);
+ const clothShade=material(color===0xd9363e?0x9f202b:0x174a9f,.92);
+ const clothLight=material(color===0xd9363e?0xf05a60:0x5790ee,.88);
+ // Layered clothing gives the chest and waist a more tailored human silhouette.
+ for(const side of [-1,1]){
+  const chestPanel=new THREE.Mesh(new THREE.SphereGeometry(.205,14,12),clothLight);
+  chestPanel.position.set(side*.17,.24,.245);chestPanel.scale.set(.94,.62,.42);torso.add(chestPanel);
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(.018,.47,.018),clothShade);
+  seam.position.set(side*.315,-.02,.19);seam.rotation.z=side*-.12;torso.add(seam);
+ }
+ const shirtHem=new THREE.Mesh(new THREE.TorusGeometry(.30,.025,6,20),clothShade);
+ shirtHem.position.set(0,-.49,0);shirtHem.rotation.x=Math.PI/2;torso.add(shirtHem);
+ const collar=new THREE.Mesh(new THREE.TorusGeometry(.145,.045,8,18),clothLight);
+ collar.position.set(0,.64,0);collar.rotation.x=Math.PI/2;torso.add(collar);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skin);head.position.y=2.48;head.castShadow=true;root.add(head);
- const hair=new THREE.Mesh(new THREE.SphereGeometry(.30,14,8,0,Math.PI*2,0,Math.PI*.48),dark);hair.position.y=2.55;root.add(hair);
+ const hair=new THREE.Mesh(new THREE.SphereGeometry(.305,18,12,0,Math.PI*2,0,Math.PI*.56),dark);hair.position.y=2.55;root.add(hair);
+ const fringe=new THREE.Mesh(new THREE.SphereGeometry(.19,12,8),dark);fringe.position.set(0,2.62,.205);fringe.scale.set(1.25,.42,.48);root.add(fringe);
+ for(let i=0;i<5;i++){const lock=new THREE.Mesh(new THREE.CapsuleGeometry(.035,.15,3,7),dark);lock.position.set((i-2)*.105,2.49+Math.abs(i-2)*.018,.255);lock.rotation.z=(i-2)*-.16;root.add(lock);}
  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.27,12),skin);neck.position.y=2.25;neck.castShadow=true;root.add(neck);
  const ears=[];
  for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),skin);ear.position.set(side*.285,2.46,0);ear.scale.set(.7,1.15,.65);root.add(ear);ears.push(ear);}
@@ -146,6 +161,8 @@ function makeFighter(color,x,z){
  const eyeWhite=material(0xf8fafc,.35),pupilMat=material(0x172033,.35);
  for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeWhite);eye.position.set(side*.09,2.49,.265);eye.scale.set(1,.72,.48);eyes.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),pupilMat);pupil.position.set(side*.09,2.49,.292);eyes.add(pupil);}
  root.add(eyes);
+ const brows=material(0x302820,.95);
+ for(const side of [-1,1]){const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.018,.09,3,6),brows);brow.position.set(side*.09,2.565,.272);brow.rotation.z=side*-.12;root.add(brow);}
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),skin);nose.position.set(0,2.405,.29);nose.scale.set(.72,1.25,.8);root.add(nose);
  const mouth=new THREE.Mesh(new THREE.BoxGeometry(.105,.018,.018),material(0x754b43));mouth.position.set(0,2.355,.285);root.add(mouth);
  const arms=[],legs=[];
@@ -158,14 +175,22 @@ function makeFighter(color,x,z){
   for(let finger=0;finger<4;finger++){const digit=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.105,3,6),skin);digit.position.set(side*.1+(finger-1.5)*.045,-1.105,.105);digit.rotation.z=(finger-1.5)*-.12;shoulder.add(digit);}
   const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),skin);thumb.position.set(side*.20,-1.0,.12);thumb.rotation.z=side*.75;shoulder.add(thumb);
   const shoulderCap=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),suit);shoulderCap.position.set(0,-.04,0);shoulderCap.scale.set(1,.82,.9);shoulder.add(shoulderCap);
+  const sleeveBand=new THREE.Mesh(new THREE.TorusGeometry(.105,.027,6,12),clothLight);
+  sleeveBand.position.set(side*.09,-.47,0);sleeveBand.rotation.y=Math.PI/2;shoulder.add(sleeveBand);
+  const wristBand=new THREE.Mesh(new THREE.TorusGeometry(.09,.018,6,12),clothShade);
+  wristBand.position.set(side*.1,-.86,.06);wristBand.rotation.y=Math.PI/2;shoulder.add(wristBand);
   arms.push(shoulder);
   const hip=new THREE.Group();hip.position.set(side*.19,1.22,0);root.add(hip);
   makeLimb(hip,[0,0,0],[side*.035,-.48,0],.14,suit);
   makeLimb(hip,[side*.035,-.48,0],[side*.04,-.98,.10],.105,dark);
-  const knee=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),dark);knee.position.set(side*.035,-.48,0);hip.add(knee);
+  const trouserSeam=new THREE.Mesh(new THREE.BoxGeometry(.018,.68,.018),clothShade);trouserSeam.position.set(side*.10,-.48,.105);hip.add(trouserSeam);
+  const knee=new THREE.Mesh(new THREE.SphereGeometry(.135,12,10),clothShade);knee.position.set(side*.035,-.48,.025);knee.scale.set(1,.9,.55);hip.add(knee);
+  const kneecap=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),clothLight);kneecap.position.set(side*.035,-.47,.085);kneecap.scale.set(1,.88,.42);hip.add(kneecap);
   const ankle=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),dark);ankle.position.set(side*.04,-.94,.08);hip.add(ankle);
   const foot=new THREE.Mesh(new THREE.BoxGeometry(.29,.17,.48),dark);foot.position.set(side*.04,-1.02,.22);foot.castShadow=true;hip.add(foot);
-  const sole=new THREE.Mesh(new THREE.BoxGeometry(.30,.045,.49),material(0x171c26));sole.position.set(side*.04,-1.105,.23);hip.add(sole);
+  const bootToe=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),dark);bootToe.position.set(side*.04,-1.02,.36);bootToe.scale.set(1,.62,1.45);hip.add(bootToe);
+  const sole=new THREE.Mesh(new THREE.BoxGeometry(.30,.055,.49),material(0x171c26));sole.position.set(side*.04,-1.105,.23);hip.add(sole);
+  const bootTrim=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,12),clothLight);bootTrim.position.set(side*.04,-.88,.09);bootTrim.rotation.x=Math.PI/2;hip.add(bootTrim);
   const tongue=new THREE.Mesh(new THREE.BoxGeometry(.10,.025,.16),material(0x64748b));tongue.position.set(side*.04,-.955,.28);hip.add(tongue);
   legs.push(hip);
  }
