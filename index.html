@@ -58,6 +58,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 host.appendChild(renderer.domElement);
 renderer.domElement.style.width='100%';
 renderer.domElement.style.height='100%';
@@ -137,17 +139,34 @@ function makeFighter(color,x,z){
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.78,5,10),suit);torso.position.y=1.65;torso.castShadow=true;root.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),skin);head.position.y=2.48;head.castShadow=true;root.add(head);
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.30,14,8,0,Math.PI*2,0,Math.PI*.48),dark);hair.position.y=2.55;root.add(hair);
- const eyes=new THREE.Mesh(new THREE.BoxGeometry(.23,.045,.025),dark);eyes.position.set(0,2.49,.275);root.add(eyes);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.27,12),skin);neck.position.y=2.25;neck.castShadow=true;root.add(neck);
+ const ears=[];
+ for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),skin);ear.position.set(side*.285,2.46,0);ear.scale.set(.7,1.15,.65);root.add(ear);ears.push(ear);}
+ const eyes=new THREE.Group();
+ const eyeWhite=material(0xf8fafc,.35),pupilMat=material(0x172033,.35);
+ for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeWhite);eye.position.set(side*.09,2.49,.265);eye.scale.set(1,.72,.48);eyes.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),pupilMat);pupil.position.set(side*.09,2.49,.292);eyes.add(pupil);}
+ root.add(eyes);
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),skin);nose.position.set(0,2.405,.29);nose.scale.set(.72,1.25,.8);root.add(nose);
+ const mouth=new THREE.Mesh(new THREE.BoxGeometry(.105,.018,.018),material(0x754b43));mouth.position.set(0,2.355,.285);root.add(mouth);
  const arms=[],legs=[];
  for(const side of [-1,1]){
   const shoulder=new THREE.Group();shoulder.position.set(side*.42,2.02,0);root.add(shoulder);
   makeLimb(shoulder,[0,0,0],[side*.08,-.48,0],.12,suit);
   makeLimb(shoulder,[side*.08,-.48,0],[side*.1,-.88,.06],.095,skin);
+  const elbow=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),skin);elbow.position.set(side*.08,-.48,0);shoulder.add(elbow);
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(.115,12,10),skin);palm.position.set(side*.1,-.98,.08);palm.scale.set(.82,1.12,.72);shoulder.add(palm);
+  for(let finger=0;finger<4;finger++){const digit=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.105,3,6),skin);digit.position.set(side*.1+(finger-1.5)*.045,-1.105,.105);digit.rotation.z=(finger-1.5)*-.12;shoulder.add(digit);}
+  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(.03,.09,3,6),skin);thumb.position.set(side*.20,-1.0,.12);thumb.rotation.z=side*.75;shoulder.add(thumb);
+  const shoulderCap=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),suit);shoulderCap.position.set(0,-.04,0);shoulderCap.scale.set(1,.82,.9);shoulder.add(shoulderCap);
   arms.push(shoulder);
   const hip=new THREE.Group();hip.position.set(side*.19,1.22,0);root.add(hip);
   makeLimb(hip,[0,0,0],[side*.035,-.48,0],.14,suit);
   makeLimb(hip,[side*.035,-.48,0],[side*.04,-.98,.10],.105,dark);
-  const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.13,.43),dark);foot.position.set(side*.04,-1.02,.22);foot.castShadow=true;hip.add(foot);
+  const knee=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),dark);knee.position.set(side*.035,-.48,0);hip.add(knee);
+  const ankle=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),dark);ankle.position.set(side*.04,-.94,.08);hip.add(ankle);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.29,.17,.48),dark);foot.position.set(side*.04,-1.02,.22);foot.castShadow=true;hip.add(foot);
+  const sole=new THREE.Mesh(new THREE.BoxGeometry(.30,.045,.49),material(0x171c26));sole.position.set(side*.04,-1.105,.23);hip.add(sole);
+  const tongue=new THREE.Mesh(new THREE.BoxGeometry(.10,.025,.16),material(0x64748b));tongue.position.set(side*.04,-.955,.28);hip.add(tongue);
   legs.push(hip);
  }
  const gear=new THREE.Group();arms[1].add(gear);gear.position.set(.10,-.86,.12);
@@ -190,6 +209,9 @@ function makeFighter(color,x,z){
   }
  }
  let gearKind='sword';buildGear(gearKind);
+ const belt=new THREE.Mesh(new THREE.CylinderGeometry(.345,.345,.12,16),material(0x493526));belt.position.y=1.22;root.add(belt);
+ const beltBuckle=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.045),material(0xd6ad55,.45));beltBuckle.position.set(0,1.22,.34);root.add(beltBuckle);
+ const chestMark=new THREE.Mesh(new THREE.BoxGeometry(.18,.24,.035),material(0xe2e8f0,.6));chestMark.position.set(0,1.78,.326);root.add(chestMark);
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x202b2c,transparent:true,opacity:.22}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;root.add(shadow);
  return {root,arms,legs,shadow,gear,shieldGear,torso,head,suit,buildGear,gearKind,bowString:null,walking:false,blocking:false,jump:0,jumpV:0,dodgeTime:0,rollTime:0,dodgeDir:{x:0,z:0},hp:100,hitTime:0,hurtTime:0,hitCooldown:0,throwCooldown:0,shootTime:0};
