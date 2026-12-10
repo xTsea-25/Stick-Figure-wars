@@ -19,7 +19,14 @@ button{border:1px solid #d4dae3;border-radius:11px;background:#fff;color:#253044
 <div class="panel"><h1>Human Head Studio</h1><div class="sub">Head model · face, ears, hair and neck · white studio</div></div>
 <div class="controls"><button id="front">Front view</button><button id="side">Side view</button></div>
 <div class="tip">Full character view · Drag to rotate · Pinch to zoom</div><div id="loadStatus" style="position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 16px;border-radius:12px;background:#fff;border:1px solid #dce1e8;box-shadow:0 4px 20px #0002;font:600 14px system-ui;color:#253044">Loading 3D character…</div>
-<script>\naddEventListener('error',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='3D error: '+(e.message||'unknown startup problem');}});\naddEventListener('unhandledrejection',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='3D loading error: '+(e.reason?.message||String(e.reason)||'unknown error');}});\n</script>\n<script type="module">
+<script>
+addEventListener('error',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='3D error: '+(e.message||'unknown startup problem');}});
+addEventListener('unhandledrejection',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='3D loading error: '+(e.reason?.message||String(e.reason)||'unknown error');}});
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf7f8fa);
@@ -111,11 +118,29 @@ for(const s of [-1,1]){const seam=mesh(new THREE.BoxGeometry(.014,.48,.012),shir
 const shortsHem=new THREE.Mesh(new THREE.TorusGeometry(.205,.018,8,32),shirtLight);shortsHem.position.set(0,.73,0);shortsHem.rotation.x=Math.PI/2;model.add(shortsHem);
 const belt=mesh(new THREE.CylinderGeometry(.31,.31,.055,32),mat(0x252b33),model,0,1.25,0);
 mesh(new THREE.BoxGeometry(.09,.07,.025),mat(0xc5a66a,.4,.3),model,0,1.25,.314);
+// Subtle facial performance: natural blinks, tiny eye shifts and gentle mouth motion.
+const eyeWhites=model.children.filter(o=>Math.abs(o.position.y-2.81)<.015 && Math.abs(o.position.x)>.07 && Math.abs(o.position.x)<.10 && o.geometry.type==='SphereGeometry' && o.scale.y<.9);
+const pupils=model.children.filter(o=>Math.abs(o.position.y-2.81)<.015 && Math.abs(o.position.x)>.07 && Math.abs(o.position.x)<.10 && o.geometry.type==='SphereGeometry' && o.scale.y>.9);
+const faceClock=new THREE.Clock();
+const eyeBase=eyeWhites.map(o=>o.scale.y);
+const pupilBase=pupils.map(o=>o.scale.y);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.9,48),new THREE.MeshBasicMaterial({color:0x8993a2,transparent:true,opacity:.12}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.145;scene.add(shadow);
 document.querySelector('#front').onclick=()=>{camera.position.set(0,2.35,8.2);controls.target.set(0,1.55,0);};
 document.querySelector('#side').onclick=()=>{camera.position.set(8.2,2.35,0);controls.target.set(0,1.55,0);};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 document.querySelector('#loadStatus').style.display='none';
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+function animate(){
+ requestAnimationFrame(animate);
+ const t=faceClock.getElapsedTime();
+ const blink=Math.pow(Math.max(0,Math.cos((t+0.8)*.72)),80);
+ eyeWhites.forEach((o,i)=>{o.scale.y=eyeBase[i]*(1-.94*blink);});
+ pupils.forEach((o,i)=>{o.scale.y=pupilBase[i]*(1-.94*blink);});
+ // Small eye-gaze movement and a soft speaking-like lip motion keep the face alive.
+ pupils.forEach((o,i)=>{o.position.x=(i%2===0?-.085:.085)+Math.sin(t*.55)*.006;});
+ const talk=Math.max(0,Math.sin(t*2.1))*.012;
+ upperLip.scale.y=.34+talk;
+ lowerLip.position.y=2.638-talk*.35;
+ controls.update();renderer.render(scene,camera);
+}animate();
 </script>
 </body></html>
