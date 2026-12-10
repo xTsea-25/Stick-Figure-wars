@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Human Body Studio</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f7f8fa;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#202938}
+#stage{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;z-index:2;left:14px;top:14px;padding:12px 15px;background:#ffffffdf;border:1px solid #dce1e8;border-radius:14px;backdrop-filter:blur(8px);max-width:calc(100% - 28px);box-shadow:0 5px 24px #26344912}
+h1{font-size:16px;margin:0 0 3px;font-weight:750}.sub{font-size:12px;color:#667085}
+.controls{position:fixed;z-index:2;right:14px;top:14px;display:flex;gap:8px}
+button{border:1px solid #d4dae3;border-radius:11px;background:#fff;color:#253044;padding:10px 12px;font-weight:650;box-shadow:0 3px 12px #26344912}
+.tip{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#ffffffdf;border:1px solid #dce1e8;border-radius:12px;padding:9px 13px;font-size:12px;color:#596579;white-space:nowrap;max-width:calc(100% - 24px)}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="panel"><h1>Human Body Studio</h1><div class="sub">First body model · neutral shirt and shorts · white studio</div></div>
+<div class="controls"><button id="front">Front view</button><button id="side">Side view</button></div>
+<div class="tip">Drag to rotate · Pinch to zoom · Let’s shape the body first</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xf7f8fa);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(4.4,3.2,7.8);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.querySelector('#stage').appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.55,0);controls.enableDamping=true;controls.minDistance=3.8;controls.maxDistance=12;controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xffffff,0xd7dce4,2.1));
+const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(4,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=7;key.shadow.camera.bottom=-3;scene.add(key);
+const fill=new THREE.DirectionalLight(0xe5efff,1.2);fill.position.set(-5,4,2);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffffff,1.5);rim.position.set(0,5,-5);scene.add(rim);
+const white=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),white);floor.rotation.x=-Math.PI/2;floor.position.y=-.025;floor.receiveShadow=true;scene.add(floor);
+const wallMat=new THREE.MeshStandardMaterial({color:0xf1f3f6,roughness:1});
+const back=new THREE.Mesh(new THREE.PlaneGeometry(30,12),wallMat);back.position.set(0,6,-6);scene.add(back);
+const sideWall=new THREE.Mesh(new THREE.PlaneGeometry(30,12),wallMat);sideWall.rotation.y=Math.PI/2;sideWall.position.set(-9,6,0);scene.add(sideWall);
+const platform=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.18,.16,64),new THREE.MeshStandardMaterial({color:0xe5e8ed,roughness:.7}));platform.position.y=.06;platform.receiveShadow=true;platform.castShadow=true;scene.add(platform);
+const model=new THREE.Group();scene.add(model);
+const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const skin=mat(0xc98f6c,.78),skinLight=mat(0xd9a17e,.8),shirt=mat(0x596b80,.9),shirtLight=mat(0x71849a,.85),shorts=mat(0x303b4a,.95),shoe=mat(0x242b34,.82),hair=mat(0x30251f,.92),eye=mat(0x292b30,.45),whiteEye=mat(0xf4f2ec,.5);
+function mesh(g,m,parent,x=0,y=0,z=0,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function capsuleBetween(parent,a,b,r1,r2,material){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const g=new THREE.CylinderGeometry(r2,r1,d.length(),16,1);const o=mesh(g,material,parent);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh(new THREE.SphereGeometry(r1,16,12),material,parent,...a);mesh(new THREE.SphereGeometry(r2,16,12),material,parent,...b);return o}
+// Legs: shaped thighs, knees, calves and feet rather than a stack of round joints.
+for(const s of [-1,1]){
+ const hipX=s*.19;
+ capsuleBetween(model,[hipX,.96,0],[s*.205,.52,.015],.145,.105,shorts);
+ mesh(new THREE.SphereGeometry(.125,20,16),shorts,model,s*.205,.51,.015,1,.9,.92);
+ capsuleBetween(model,[s*.205,.50,.015],[s*.22,.13,.025],.105,.072,skin);
+ mesh(new THREE.SphereGeometry(.078,16,12),skin,model,s*.22,.13,.025);
+ mesh(new THREE.BoxGeometry(.17,.11,.34),shoe,model,s*.22,.09,.115,1,1,1);
+ mesh(new THREE.SphereGeometry(.09,16,12),shoe,model,s*.22,.09,.22,1,.7,1.2);
+}
+// Pelvis and waist with tailored shorts.
+mesh(new THREE.SphereGeometry(.34,28,20),shorts,model,0,1.02,0,1.05,.72,.78);
+const waist=new THREE.Mesh(new THREE.CylinderGeometry(.265,.31,.16,32),shirt);waist.position.y=1.27;waist.castShadow=true;model.add(waist);
+// Torso is a smooth lathed human silhouette: hips, waist, ribcage, shoulders.
+const profile=[new THREE.Vector2(.27,-.43),new THREE.Vector2(.31,-.31),new THREE.Vector2(.29,-.12),new THREE.Vector2(.32,.08),new THREE.Vector2(.38,.28),new THREE.Vector2(.43,.46),new THREE.Vector2(.39,.58),new THREE.Vector2(.23,.64)];
+const torso=mesh(new THREE.LatheGeometry(profile,40),shirt,model,0,1.78,0);
+const chest=mesh(new THREE.SphereGeometry(.39,28,20),shirtLight,model,0,1.99,.015,1.04,.65,.83);
+const neck=mesh(new THREE.CylinderGeometry(.105,.13,.23,20),skin,model,0,2.48,0);
+const collar=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,10,32),shirtLight);collar.position.set(0,2.43,0);collar.rotation.x=Math.PI/2;model.add(collar);
+// Head, jaw, ears, nose, brow and hair.
+mesh(new THREE.SphereGeometry(.245,32,24),skin,model,0,2.78,.015,.91,1.13,.95);
+mesh(new THREE.SphereGeometry(.17,24,16),skinLight,model,0,2.66,.075,.95,.62,.8);
+for(const s of [-1,1]){
+ mesh(new THREE.SphereGeometry(.055,16,12),skin,model,s*.235,2.78,0,.7,1.1,.65);
+ mesh(new THREE.SphereGeometry(.046,16,12),whiteEye,model,s*.085,2.81,.224,1,.75,.5);
+ mesh(new THREE.SphereGeometry(.022,12,10),eye,model,s*.085,2.81,.246,1,1,.55);
+ const brow=mesh(new THREE.CapsuleGeometry(.018,.075,4,8),hair,model,s*.085,2.875,.228);brow.rotation.z=s*-.12;
+}
+mesh(new THREE.SphereGeometry(.045,16,12),skinLight,model,0,2.735,.25,.75,1.15,.8);
+const hairCap=mesh(new THREE.SphereGeometry(.255,28,18,0,Math.PI*2,0,Math.PI*.57),hair,model,0,2.84,0,1.02,1,1);
+mesh(new THREE.SphereGeometry(.16,20,12),hair,model,0,2.91,.16,1.1,.38,.6);
+// Arms with shoulders, upper arms, elbows, forearms and hands.
+for(const s of [-1,1]){
+ const shoulder=mesh(new THREE.SphereGeometry(.17,20,16),shirt,model,s*.43,2.22,0,1,.95,.92);
+ capsuleBetween(model,[s*.46,2.19,0],[s*.56,1.82,.015],.125,.095,shirt);
+ mesh(new THREE.SphereGeometry(.10,16,12),skin,model,s*.56,1.82,.015);
+ capsuleBetween(model,[s*.56,1.82,.015],[s*.59,1.49,.09],.09,.065,skin);
+ mesh(new THREE.SphereGeometry(.075,16,12),skinLight,model,s*.59,1.46,.10,.85,1.15,.7);
+ // Simple separated fingers give the hand a readable silhouette.
+ for(let i=0;i<4;i++){const finger=mesh(new THREE.CapsuleGeometry(.018,.075,4,7),skin,model,s*.59+(i-1.5)*.032,1.365,.12);finger.rotation.z=(i-1.5)*-.1;}
+ const thumb=mesh(new THREE.CapsuleGeometry(.022,.07,4,7),skin,model,s*.665,1.43,.13);thumb.rotation.z=s*.8;
+}
+// Shirt hem, seams and small clothing details.
+const hem=new THREE.Mesh(new THREE.TorusGeometry(.30,.018,8,40),shirtLight);hem.position.y=1.36;hem.rotation.x=Math.PI/2;model.add(hem);
+for(const s of [-1,1]){const seam=mesh(new THREE.BoxGeometry(.014,.48,.012),shirtLight,model,s*.30,1.85,.255);seam.rotation.z=s*-.08;}
+const shortsHem=new THREE.Mesh(new THREE.TorusGeometry(.205,.018,8,32),shirtLight);shortsHem.position.set(0,.73,0);shortsHem.rotation.x=Math.PI/2;model.add(shortsHem);
+const belt=mesh(new THREE.CylinderGeometry(.31,.31,.055,32),mat(0x252b33),model,0,1.25,0);
+mesh(new THREE.BoxGeometry(.09,.07,.025),mat(0xc5a66a,.4,.3),model,0,1.25,.314);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(.9,48),new THREE.MeshBasicMaterial({color:0x8993a2,transparent:true,opacity:.12}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.145;scene.add(shadow);
+document.querySelector('#front').onclick=()=>{camera.position.set(0,3.05,8.8);controls.target.set(0,1.55,0);};
+document.querySelector('#side').onclick=()=>{camera.position.set(8.8,3.05,0);controls.target.set(0,1.55,0);};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body></html>
