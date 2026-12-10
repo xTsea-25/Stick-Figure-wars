@@ -63,10 +63,12 @@ for(const s of [-1,1]){
  for(let lace=0;lace<3;lace++) mesh(new THREE.BoxGeometry(.07,.009,.012),mat(0xe5e6e8),model,s*.22,.174,.115+lace*.035);
 }
 // Pelvis and waist with tailored shorts.
-mesh(new THREE.SphereGeometry(.34,28,20),shorts,model,0,1.02,0,1.05,.72,.78);
+const pelvisProfile=new THREE.SplineCurve([new THREE.Vector2(.26,-.25),new THREE.Vector2(.31,-.19),new THREE.Vector2(.34,-.05),new THREE.Vector2(.31,.12),new THREE.Vector2(.27,.20)]).getPoints(24);
+mesh(new THREE.LatheGeometry(pelvisProfile,40),shorts,model,0,1.02,0);
 const waist=new THREE.Mesh(new THREE.CylinderGeometry(.265,.31,.16,32),shirt);waist.position.y=1.27;waist.castShadow=true;model.add(waist);
 // Torso is a smooth lathed human silhouette: hips, waist, ribcage, shoulders.
-const profile=[new THREE.Vector2(.27,-.43),new THREE.Vector2(.31,-.31),new THREE.Vector2(.29,-.12),new THREE.Vector2(.32,.08),new THREE.Vector2(.38,.28),new THREE.Vector2(.43,.46),new THREE.Vector2(.39,.58),new THREE.Vector2(.23,.64)];
+const profileCurve=new THREE.SplineCurve([new THREE.Vector2(.24,-.43),new THREE.Vector2(.29,-.36),new THREE.Vector2(.31,-.22),new THREE.Vector2(.285,-.08),new THREE.Vector2(.30,.08),new THREE.Vector2(.35,.25),new THREE.Vector2(.405,.43),new THREE.Vector2(.39,.55),new THREE.Vector2(.27,.63),new THREE.Vector2(.16,.66)]);
+const profile=profileCurve.getPoints(40);
 const torso=mesh(new THREE.LatheGeometry(profile,40),shirt,model,0,1.78,0);
 // Keep the chest silhouette smooth; the torso mesh already defines the ribcage.
 const neck=mesh(new THREE.CylinderGeometry(.105,.13,.23,20),skin,model,0,2.48,0);
@@ -96,28 +98,24 @@ mesh(new THREE.SphereGeometry(.045,16,12),skinLight,model,0,2.735,.25,.75,1.15,.
  mesh(new THREE.SphereGeometry(.022,12,10),skin,model,.028,2.715,.286,.9,.65,.6);
  const upperLip=mesh(new THREE.SphereGeometry(.045,16,10),mat(0x986253),model,0,2.665,.248,1.35,.34,.45);
  const lowerLip=mesh(new THREE.SphereGeometry(.043,16,10),mat(0xb87568),model,0,2.638,.25,1.25,.38,.48);
- // Rounded hair base with individual curls; keep the forehead and eyes clear.
-mesh(new THREE.SphereGeometry(.235,32,24),hair,model,0,2.875,-.015,1.02,.92,1.02);
-for(let row=0;row<4;row++){
- const count=[10,12,12,9][row];
- const radius=.205-row*.012;
- for(let i=0;i<count;i++){
-  const a=(i/count)*Math.PI*2+(row%2)*.16;
-  const x=Math.cos(a)*radius;
-  const z=Math.sin(a)*radius;
-  const y=2.88+Math.sin((i*7+row*3)*1.7)*.025-row*.012;
-  if(z>.10 && y<2.86) continue;
-  mesh(new THREE.SphereGeometry(.052+(i%3)*.004,14,12),hair,model,x,y,z,.92,1.02,.9);
+ // Natural hairstyle: upper scalp cap plus separated curls around the sides and back.
+const hairCapGeo=new THREE.SphereGeometry(.255,40,28,0,Math.PI*2,0,Math.PI*.54);
+mesh(hairCapGeo,hair,model,0,2.855,-.012,1.02,1.03,1.02);
+for(let side of [-1,1]){
+ for(let j=0;j<6;j++){
+  const y=2.83-j*.045;
+  const z=-.12+(j%3)*.065;
+  mesh(new THREE.SphereGeometry(.045,16,12),hair,model,side*(.205+((j%2)*.012)),y,z,.92,1.08,.95);
  }
 }
-for(let i=0;i<7;i++){
- const x=(i-3)*.061;
- const curl=mesh(new THREE.SphereGeometry(.052,16,12),hair,model,x,2.835+Math.abs(i-3)*.006,.19,.9,1.05,.85);
- curl.rotation.z=(i-3)*-.12;
+for(let i=0;i<5;i++){
+ const x=(i-2)*.075;
+ const curl=mesh(new THREE.SphereGeometry(.043,16,12),hair,model,x,2.875+Math.abs(i-2)*.008,.185,.95,1.05,.8);
+ curl.rotation.z=(i-2)*-.10;
 }
 // Arms with shoulders, upper arms, elbows, forearms and hands.
 for(const s of [-1,1]){
- const shoulder=mesh(new THREE.SphereGeometry(.17,20,16),shirt,model,s*.43,2.22,0,1,.95,.92);
+ const shoulder=mesh(new THREE.SphereGeometry(.135,24,18),shirt,model,s*.405,2.22,0,1,.95,.92);
  capsuleBetween(model,[s*.46,2.19,0],[s*.56,1.82,.015],.125,.095,shirt);
  mesh(new THREE.SphereGeometry(.10,16,12),skin,model,s*.56,1.82,.015);
  capsuleBetween(model,[s*.56,1.82,.015],[s*.59,1.49,.09],.09,.065,skin);
