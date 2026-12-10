@@ -115,6 +115,6 @@ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.9,48),new THREE.MeshBasicM
 document.querySelector('#front').onclick=()=>{camera.position.set(0,2.35,8.2);controls.target.set(0,1.55,0);};
 document.querySelector('#side').onclick=()=>{camera.position.set(8.2,2.35,0);controls.target.set(0,1.55,0);};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();\naddEventListener('error',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='3D could not start: '+(e.message||'browser graphics error');}});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();\naddEventListener('error',e=>{const s=document.querySelector('#loadStatus');if(s){s.style.display='block';s.textContent='The 3D studio had a startup problem: '+(e.message||'please refresh the page');}});
 </script>
 </body></html>
