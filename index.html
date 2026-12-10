@@ -31,11 +31,11 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
 <div class="arena"><canvas id="arena" width="960" height="540" aria-label="Three-dimensional red and blue fighters in a rocky arena"></canvas></div>
 <div class="controls">
-<section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="red">HIT</button><button data-block="red">BLOCK</button><button data-throw="red">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="red" data-kind="sword">SWORD + SHIELD</button><button data-gear="red" data-kind="hammer">HAMMER</button></div></section>
-<section class="pad"><strong class="blue">BLUE AI</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="blue">HIT</button><button data-throw="blue">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="blue" data-kind="sword">SWORD + SHIELD</button><button data-gear="blue" data-kind="hammer">HAMMER</button></div></section>
+<section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="red">HIT</button><button data-block="red">BLOCK</button><button data-throw="red">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="red" data-kind="sword">SWORD + SHIELD</button><button data-gear="red" data-kind="hammer">HAMMER</button><button data-gear="red" data-kind="axe">BATTLE AXE</button><button data-gear="red" data-kind="spear">SPEAR</button><button data-gear="red" data-kind="staff">MAGIC STAFF</button></div></section>
+<section class="pad"><strong class="blue">BLUE AI</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="blue">HIT</button><button data-throw="blue">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="blue" data-kind="sword">SWORD + SHIELD</button><button data-gear="blue" data-kind="hammer">HAMMER</button><button data-gear="blue" data-kind="axe">BATTLE AXE</button><button data-gear="blue" data-kind="spear">SPEAR</button><button data-gear="blue" data-kind="staff">MAGIC STAFF</button></div></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
-<p class="note">Choose a sword and shield or hammer. Hold BLOCK to raise your shield and reduce incoming damage. Red: WASD, F/G, hold H to block.</p>
+<p class="note">Choose from five weapons: sword + shield, hammer, battle axe, spear, or magic staff. Hold BLOCK with the sword and shield to reduce incoming damage. Red: WASD, F/G, hold H to block.</p>
 </main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -148,11 +148,22 @@ function makeFighter(color,x,z){
   if(kind==='hammer'){
    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.85,8),woodMat);handle.position.y=.02;handle.rotation.z=-.12;handle.castShadow=true;hand.add(handle);
    const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.28,.28),goldMat);head.position.set(.08,.55,0);head.rotation.z=-.12;head.castShadow=true;hand.add(head);
+  }else if(kind==='axe'){
+   const handle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,1.05,8),woodMat);handle.position.y=.12;handle.rotation.z=-.08;hand.add(handle);
+   const blade=new THREE.Mesh(new THREE.ConeGeometry(.38,.62,4),swordMat);blade.position.set(.22,.57,0);blade.rotation.z=-Math.PI/2;blade.scale.set(1,.8,.35);blade.castShadow=true;hand.add(blade);
+   const edge=new THREE.Mesh(new THREE.BoxGeometry(.08,.55,.08),goldMat);edge.position.set(.48,.57,0);hand.add(edge);
+  }else if(kind==='spear'){
+   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.65,8),woodMat);shaft.position.y=.38;hand.add(shaft);
+   const point=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,8),swordMat);point.position.y=1.43;hand.add(point);
+   const collar=new THREE.Mesh(new THREE.TorusGeometry(.09,.025,6,10),goldMat);collar.position.y=1.2;hand.add(collar);
+  }else if(kind==='staff'){
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,1.45,10),woodMat);pole.position.y=.28;hand.add(pole);
+   const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x087caa,emissiveIntensity:1.2,roughness:.25}));orb.position.y=1.08;hand.add(orb);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.29,.035,8,20),goldMat);ring.position.y=1.08;hand.add(ring);
   }else{
    const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.34,8),woodMat);grip.position.y=.10;hand.add(grip);
    const guard=new THREE.Mesh(new THREE.BoxGeometry(.42,.09,.12),goldMat);guard.position.y=.30;hand.add(guard);
    const blade=new THREE.Mesh(new THREE.BoxGeometry(.13,.82,.055),swordMat);blade.position.y=.74;blade.castShadow=true;hand.add(blade);
-   // The shield's cylinder axis is turned forward so its round face is upright.
    const shield=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.12,16),shieldMat);shield.position.set(0,-.05,.02);shield.rotation.set(Math.PI/2,0,.12);shield.castShadow=true;shieldGear.add(shield);
    const boss=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),goldMat);boss.position.set(0,-.05,.10);shieldGear.add(boss);
   }
@@ -172,7 +183,7 @@ function burst(position,color,count=10){for(let i=0;i<count;i++){const dot=new T
 function updateEffects(){for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.mesh.position.add(e.velocity);e.velocity.y-=.006;e.life--;e.mesh.scale.multiplyScalar(.97);if(e.life<=0){scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();effects.splice(i,1);}}}
 function updateHud(n){const p=players[n];document.getElementById(n+'Text').textContent=Math.max(0,Math.ceil(p.hp));document.getElementById(n+'Bar').style.width=Math.max(0,p.hp)+'%';}
 function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=18;
- if(p.root.position.distanceTo(other.root.position)<2.9){const blocked=other.blocking&&other.gearKind==='sword';const damage=blocked?Math.ceil((p.gearKind==='hammer'?18:12)*.2):(p.gearKind==='hammer'?18:12);other.hp=Math.max(0,other.hp-damage);other.hurtTime=blocked?4:16;burst(other.root.position.clone().add(new THREE.Vector3(0,1.55,.55)),blocked?0x7dd3fc:0xffd166,blocked?14:9);updateHud(n==='red'?'blue':'red');if(other.hp<=0)finishGame(n);}}
+ if(p.root.position.distanceTo(other.root.position)<2.9){const blocked=other.blocking&&other.gearKind==='sword';const power={sword:12,hammer:18,axe:16,spear:14,staff:11};const baseDamage=power[p.gearKind]||12;const damage=blocked?Math.ceil(baseDamage*.2):baseDamage;other.hp=Math.max(0,other.hp-damage);other.hurtTime=blocked?4:16;burst(other.root.position.clone().add(new THREE.Vector3(0,1.55,.55)),blocked?0x7dd3fc:0xffd166,blocked?14:9);updateHud(n==='red'?'blue':'red');if(other.hp<=0)finishGame(n);}}
 function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;
  const arrowGroup=new THREE.Group();
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.9,8),material(0x8b5a2b));shaft.rotation.x=Math.PI/2;shaft.position.z=.05;arrowGroup.add(shaft);
