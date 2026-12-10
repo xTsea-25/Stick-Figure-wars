@@ -197,7 +197,11 @@ function makeFighter(color,x,z){
 const players={red:makeFighter(0xd9363e,-5,1),blue:makeFighter(0x2868df,5,-1)};
 const held={red:{},blue:{}};
 const keyMap={red:{up:'w',down:'s',left:'a',right:'d'},blue:{up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}};
-function jump(n){const p=players[n];if(p.jump===0)p.jumpV=0.22}\nfunction startMove(n,dx,dz){const p=players[n];if(p.dodgeTime>0||p.hp<=0)return;const len=Math.hypot(dx,dz)||1;p.dodgeDir={x:dx/len,z:dz/len};p.dodgeTime=18;}\nfunction dodge(n){const p=players[n],other=players[n==='red'?'blue':'red'];let dx=0,dz=0;const h=held[n]||{};if(h.left)dx--;if(h.right)dx++;if(h.up)dz--;if(h.down)dz++;if(dx===0&&dz===0){dx=p.root.position.x-other.root.position.x;dz=p.root.position.z-other.root.position.z;}startMove(n,dx,dz);}\nfunction roll(n){const p=players[n],other=players[n==='red'?'blue':'red'];startMove(n,other.root.position.x-p.root.position.x,other.root.position.z-p.root.position.z);}\nfunction sideDodge(n){const p=players[n],other=players[n==='red'?'blue':'red'];const dx=other.root.position.x-p.root.position.x,dz=other.root.position.z-p.root.position.z;startMove(n,-dz,dx);}
+function jump(n){const p=players[n];if(p.jump===0)p.jumpV=0.22}
+function startMove(n,dx,dz){const p=players[n];if(p.dodgeTime>0||p.hp<=0)return;const len=Math.hypot(dx,dz)||1;p.dodgeDir={x:dx/len,z:dz/len};p.dodgeTime=18;}
+function dodge(n){const p=players[n],other=players[n==='red'?'blue':'red'];let dx=0,dz=0;const h=held[n]||{};if(h.left)dx--;if(h.right)dx++;if(h.up)dz--;if(h.down)dz++;if(dx===0&&dz===0){dx=p.root.position.x-other.root.position.x;dz=p.root.position.z-other.root.position.z;}startMove(n,dx,dz);}
+function roll(n){const p=players[n],other=players[n==='red'?'blue':'red'];startMove(n,other.root.position.x-p.root.position.x,other.root.position.z-p.root.position.z);}
+function sideDodge(n){const p=players[n],other=players[n==='red'?'blue':'red'];const dx=other.root.position.x-p.root.position.x,dz=other.root.position.z-p.root.position.z;startMove(n,-dz,dx);}
 const projectiles=[];
 const effects=[];
 function burst(position,color,count=10){for(let i=0;i<count;i++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.035,6,6),new THREE.MeshBasicMaterial({color,transparent:true}));dot.position.copy(position);scene.add(dot);effects.push({mesh:dot,velocity:new THREE.Vector3((Math.random()-.5)*.16,Math.random()*.16,(Math.random()-.5)*.16),life:22});}}
@@ -238,7 +242,10 @@ document.querySelectorAll('[data-p][data-d]').forEach(b=>{
  const up=e=>{e.preventDefault();held[n][d]=false};
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);
 });
-document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();jump(b.dataset.jump)}));\ndocument.querySelectorAll('[data-dodge]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();dodge(b.dataset.dodge)}));\ndocument.querySelectorAll('[data-roll]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();roll(b.dataset.roll)}));\ndocument.querySelectorAll('[data-side-dodge]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();sideDodge(b.dataset.sideDodge)}));
+document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();jump(b.dataset.jump)}));
+document.querySelectorAll('[data-dodge]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();dodge(b.dataset.dodge)}));
+document.querySelectorAll('[data-roll]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();roll(b.dataset.roll)}));
+document.querySelectorAll('[data-side-dodge]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();sideDodge(b.dataset.sideDodge)}));
 document.querySelectorAll('[data-block]').forEach(b=>{const p=players[b.dataset.block];const refresh=()=>{b.classList.toggle('active',p.blocking);b.textContent=p.blocking?'BLOCKING ✓':'BLOCK'};b.addEventListener('pointerdown',e=>{e.preventDefault();if(p.gearKind==='sword'){p.blocking=!p.blocking;refresh();}});refresh();});
 document.querySelectorAll('[data-hit]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();hit(b.dataset.hit)}));
 document.querySelectorAll('[data-throw]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwThing(b.dataset.throw)}));
