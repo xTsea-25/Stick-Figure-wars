@@ -47,7 +47,21 @@ const model=new THREE.Group();scene.add(model);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const skin=mat(0xc98f6c,.78),skinLight=mat(0xd9a17e,.8),shirt=mat(0x596b80,.9),shirtLight=mat(0x71849a,.85),shorts=mat(0x303b4a,.95),shoe=mat(0x242b34,.82),hair=mat(0x30251f,.92),eye=mat(0x292b30,.45),whiteEye=mat(0xf4f2ec,.5);
 function mesh(g,m,parent,x=0,y=0,z=0,sx=1,sy=1,sz=1){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function capsuleBetween(parent,a,b,r1,r2,material){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const g=new THREE.CylinderGeometry(r2,r1,d.length(),16,1);const o=mesh(g,material,parent);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh(new THREE.SphereGeometry(r1,16,12),material,parent,...a);mesh(new THREE.SphereGeometry(r2,16,12),material,parent,...b);return o}
+function capsuleBetween(parent,a,b,r1,r2,material){
+ const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),axis=new THREE.Vector3().subVectors(B,A),len=axis.length();
+ // Smooth tapered limb with rounded ends; avoids the visible cylinder-and-ball joints.
+ const profile=new THREE.SplineCurve([
+  new THREE.Vector2(0,-len*.56),new THREE.Vector2(r1*.72,-len*.53),
+  new THREE.Vector2(r1,-len*.40),new THREE.Vector2(r1*.98,-len*.18),
+  new THREE.Vector2((r1+r2)*.5,len*.12),new THREE.Vector2(r2,len*.36),
+  new THREE.Vector2(r2*.72,len*.51),new THREE.Vector2(0,len*.56)
+ ]).getPoints(32);
+ const geometry=new THREE.LatheGeometry(profile,32);
+ const o=mesh(geometry,material,parent);
+ o.position.copy(A).add(B).multiplyScalar(.5);
+ o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize());
+ return o;
+}
 // Legs: shaped thighs, knees, calves and feet rather than a stack of round joints.
 for(const s of [-1,1]){
  const hipX=s*.19;
@@ -63,7 +77,7 @@ for(const s of [-1,1]){
  for(let lace=0;lace<3;lace++) mesh(new THREE.BoxGeometry(.07,.009,.012),mat(0xe5e6e8),model,s*.22,.174,.115+lace*.035);
 }
 // Pelvis and waist with tailored shorts.
-const pelvisProfile=new THREE.SplineCurve([new THREE.Vector2(.26,-.25),new THREE.Vector2(.31,-.19),new THREE.Vector2(.34,-.05),new THREE.Vector2(.31,.12),new THREE.Vector2(.27,.20)]).getPoints(24);
+const pelvisProfile=new THREE.SplineCurve([new THREE.Vector2(.245,-.25),new THREE.Vector2(.28,-.19),new THREE.Vector2(.30,-.05),new THREE.Vector2(.29,.12),new THREE.Vector2(.255,.20)]).getPoints(24);
 mesh(new THREE.LatheGeometry(pelvisProfile,40),shorts,model,0,1.02,0);
 const waist=new THREE.Mesh(new THREE.CylinderGeometry(.265,.31,.16,32),shirt);waist.position.y=1.27;waist.castShadow=true;model.add(waist);
 // Torso is a smooth lathed human silhouette: hips, waist, ribcage, shoulders.
@@ -71,11 +85,11 @@ const profileCurve=new THREE.SplineCurve([new THREE.Vector2(.24,-.43),new THREE.
 const profile=profileCurve.getPoints(40);
 const torso=mesh(new THREE.LatheGeometry(profile,40),shirt,model,0,1.78,0);
 // Keep the chest silhouette smooth; the torso mesh already defines the ribcage.
-const neck=mesh(new THREE.CylinderGeometry(.105,.13,.23,20),skin,model,0,2.48,0);
+const neck=mesh(new THREE.CylinderGeometry(.105,.125,.25,32),skin,model,0,2.48,0);
 const collar=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,10,32),shirtLight);collar.position.set(0,2.43,0);collar.rotation.x=Math.PI/2;model.add(collar);
 // Head, jaw, ears, nose, brow and hair.
-mesh(new THREE.SphereGeometry(.245,32,24),skin,model,0,2.78,.015,.91,1.13,.95);
-mesh(new THREE.SphereGeometry(.17,24,16),skinLight,model,0,2.66,.075,.95,.62,.8);
+mesh(new THREE.SphereGeometry(.245,48,36),skin,model,0,2.78,.015,.91,1.13,.95);
+mesh(new THREE.SphereGeometry(.155,40,28),skin,model,0,2.66,.075,.95,.62,.82);
 for(const s of [-1,1]){
  mesh(new THREE.SphereGeometry(.055,16,12),skin,model,s*.235,2.78,0,.7,1.1,.65);
  mesh(new THREE.SphereGeometry(.046,16,12),whiteEye,model,s*.085,2.81,.224,1,.75,.5);
@@ -115,7 +129,7 @@ for(let i=0;i<5;i++){
 }
 // Arms with shoulders, upper arms, elbows, forearms and hands.
 for(const s of [-1,1]){
- const shoulder=mesh(new THREE.SphereGeometry(.135,24,18),shirt,model,s*.405,2.22,0,1,.95,.92);
+ const shoulder=mesh(new THREE.SphereGeometry(.115,32,24),shirt,model,s*.395,2.22,0,1,.92,.9);
  capsuleBetween(model,[s*.46,2.19,0],[s*.56,1.82,.015],.125,.095,shirt);
  mesh(new THREE.SphereGeometry(.10,16,12),skin,model,s*.56,1.82,.015);
  capsuleBetween(model,[s*.56,1.82,.015],[s*.59,1.49,.09],.09,.065,skin);
