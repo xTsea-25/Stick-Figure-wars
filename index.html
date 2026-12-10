@@ -70,6 +70,19 @@ const sun=new THREE.DirectionalLight(0xfff0d7,2.3);sun.position.set(-8,15,9);sun
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(44,36),new THREE.MeshStandardMaterial({color:0x77796f,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.GridHelper(44,22,0x666a62,0x85877e);grid.position.y=-.06;scene.add(grid);
+// Straw training dummy on a wooden practice post.
+const hayDummy=new THREE.Group();
+hayDummy.position.set(0,0,-8);
+const strawMat=material(0xc69a45),strawLight=material(0xe0b85e),postMat=material(0x68452a),ropeMat=material(0x9a7440);
+const dummyPost=new THREE.Mesh(new THREE.CylinderGeometry(.10,.14,2.25,8),postMat);dummyPost.position.set(0,1.02,0);dummyPost.castShadow=true;hayDummy.add(dummyPost);
+const dummyBody=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.85,5,10),strawMat);dummyBody.position.y=1.55;dummyBody.castShadow=true;hayDummy.add(dummyBody);
+const dummyHead=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),strawLight);dummyHead.position.y=2.45;dummyHead.castShadow=true;hayDummy.add(dummyHead);
+const dummyArms=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1.55,8),strawMat);dummyArms.position.set(0,1.95,0);dummyArms.rotation.z=Math.PI/2;dummyArms.castShadow=true;hayDummy.add(dummyArms);
+for(let i=0;i<7;i++){const straw=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.75,5),strawLight);straw.position.set((i-3)*.11,1.5+(i%2)*.13,.36);straw.rotation.z=(i-3)*.12;hayDummy.add(straw);}
+for(const y of [1.25,1.72,2.05]){const rope=new THREE.Mesh(new THREE.TorusGeometry(.43,.035,6,18),ropeMat);rope.position.y=y;rope.rotation.x=Math.PI/2;hayDummy.add(rope);}
+scene.add(hayDummy);
+let dummyWobble=0,dummyHits=0;
+
 
 function rock(x,z,sx,sy,sz,color=0x747c7b){
  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color,roughness:1}));
@@ -211,6 +224,7 @@ function throwFireball(n){const p=players[n],other=players[n==='red'?'blue':'red
  projectiles.push({mesh:fire,direction,owner:n,life:90,kind:'fireball',speed:.25,damage:15});
 }
 function updateProjectiles(){for(let i=projectiles.length-1;i>=0;i--){const q=projectiles[i],target=players[q.owner==='red'?'blue':'red'];q.mesh.position.addScaledVector(q.direction,q.speed);q.life--;if(q.kind==='fireball')q.mesh.rotation.z+=.12;
+ if(q.mesh.position.distanceTo(hayDummy.position.clone().add(new THREE.Vector3(0,1.65,0)))<.78){dummyHits++;dummyWobble=.38;burst(q.mesh.position.clone(),q.kind==='fireball'?0xffa12b:0xe8c56a,12);q.life=0;}
  if(target.hp>0&&q.mesh.position.distanceTo(target.root.position.clone().add(new THREE.Vector3(0,1.35,0)))<.82){target.hp=Math.max(0,target.hp-q.damage);target.hurtTime=12;burst(q.mesh.position.clone(),q.kind==='fireball'?0xff7626:0xffd166,q.kind==='fireball'?18:10);updateHud(q.owner==='red'?'blue':'red');if(target.hp<=0)finishGame(q.owner);q.life=0;}
  if(q.life<=0){scene.remove(q.mesh);q.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});projectiles.splice(i,1);}
  }}
@@ -307,6 +321,7 @@ function animate(){requestAnimationFrame(animate);update();updateEffects();updat
   if(p.gear.children[0])p.gear.children[0].rotation.y=Math.sin(tick*2.2+phaseOffset)*.045;
   p.shieldGear.scale.setScalar(blockingScale(p.blocking,tick));
  }
+ hayDummy.rotation.z=Math.sin(tick*2)*dummyWobble;dummyWobble*=.88;
  renderer.render(scene,camera);
 }
 function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hurtTime=0;players[n].blocking=false;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].shootTime=0;players[n].gearKind='sword';players[n].buildGear('sword');players[n].bowString=null;held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
