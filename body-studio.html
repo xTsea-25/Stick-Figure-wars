@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Human Body Studio</title>
+<title>Human Head Studio</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f7f8fa;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#202938}
 #stage{position:fixed;inset:0}canvas{display:block}
@@ -16,16 +16,16 @@ button{border:1px solid #d4dae3;border-radius:11px;background:#fff;color:#253044
 </head>
 <body>
 <div id="stage"></div>
-<div class="panel"><h1>Human Body Studio</h1><div class="sub">First body model · neutral shirt and shorts · white studio</div></div>
+<div class="panel"><h1>Human Head Studio</h1><div class="sub">Head model · face, ears, hair and neck · white studio</div></div>
 <div class="controls"><button id="front">Front view</button><button id="side">Side view</button></div>
-<div class="tip">Drag to rotate · Pinch to zoom · Let’s shape the body first</div>
+<div class="tip">Drag to rotate · Pinch to zoom · Inspect the head from every angle</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf7f8fa);
-const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(4.4,3.2,7.8);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);camera.position.set(0,2.9,4.9);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.querySelector('#stage').appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.55,0);controls.enableDamping=true;controls.minDistance=3.8;controls.maxDistance=12;controls.maxPolarAngle=Math.PI*.49;
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.76,0);controls.enableDamping=true;controls.minDistance=2.2;controls.maxDistance=8;controls.maxPolarAngle=Math.PI*.49;
 scene.add(new THREE.HemisphereLight(0xffffff,0xd7dce4,2.1));
 const key=new THREE.DirectionalLight(0xffffff,3.0);key.position.set(4,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=7;key.shadow.camera.bottom=-3;scene.add(key);
 const fill=new THREE.DirectionalLight(0xe5efff,1.2);fill.position.set(-5,4,2);scene.add(fill);
@@ -70,6 +70,28 @@ for(const s of [-1,1]){
  const brow=mesh(new THREE.CapsuleGeometry(.018,.075,4,8),hair,model,s*.085,2.875,.228);brow.rotation.z=s*-.12;
 }
 mesh(new THREE.SphereGeometry(.045,16,12),skinLight,model,0,2.735,.25,.75,1.15,.8);
+ // Facial details: eyelids, irises, nostrils and shaped lips.
+ for(const s of [-1,1]){
+  const upperLid=mesh(new THREE.CapsuleGeometry(.014,.095,4,8),skinLight,model,s*.085,2.852,.232);
+  upperLid.rotation.z=s*-.08;
+  const lowerLid=mesh(new THREE.CapsuleGeometry(.011,.085,4,8),skin,model,s*.085,2.777,.229);
+  lowerLid.rotation.z=s*.06;
+  mesh(new THREE.SphereGeometry(.012,10,8),mat(0x68483b),model,s*.032,2.735,.282,.8,.65,.55);
+  // Inner ear folds.
+  const earFold=mesh(new THREE.CapsuleGeometry(.018,.065,4,8),skinLight,model,s*.244,2.78,.035);
+  earFold.rotation.z=s*.18;
+ }
+ mesh(new THREE.SphereGeometry(.022,12,10),skin,model,-.028,2.715,.286,.9,.65,.6);
+ mesh(new THREE.SphereGeometry(.022,12,10),skin,model,.028,2.715,.286,.9,.65,.6);
+ const upperLip=mesh(new THREE.SphereGeometry(.045,16,10),mat(0x986253),model,0,2.665,.248,1.35,.34,.45);
+ const lowerLip=mesh(new THREE.SphereGeometry(.043,16,10),mat(0xb87568),model,0,2.638,.25,1.25,.38,.48);
+ // A soft hairline and a few locks make the hairstyle read in profile.
+ mesh(new THREE.SphereGeometry(.19,20,12),hair,model,0,2.79,.205,1.15,.28,.42);
+ for(let i=0;i<5;i++){
+  const lock=mesh(new THREE.CapsuleGeometry(.025,.105,4,8),hair,model,(i-2)*.075,2.755,.224);
+  lock.rotation.z=(i-2)*-.16;
+ }
+
 const hairCap=mesh(new THREE.SphereGeometry(.255,28,18,0,Math.PI*2,0,Math.PI*.57),hair,model,0,2.84,0,1.02,1,1);
 mesh(new THREE.SphereGeometry(.16,20,12),hair,model,0,2.91,.16,1.1,.38,.6);
 // Arms with shoulders, upper arms, elbows, forearms and hands.
@@ -90,8 +112,8 @@ const shortsHem=new THREE.Mesh(new THREE.TorusGeometry(.205,.018,8,32),shirtLigh
 const belt=mesh(new THREE.CylinderGeometry(.31,.31,.055,32),mat(0x252b33),model,0,1.25,0);
 mesh(new THREE.BoxGeometry(.09,.07,.025),mat(0xc5a66a,.4,.3),model,0,1.25,.314);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.9,48),new THREE.MeshBasicMaterial({color:0x8993a2,transparent:true,opacity:.12}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.145;scene.add(shadow);
-document.querySelector('#front').onclick=()=>{camera.position.set(0,3.05,8.8);controls.target.set(0,1.55,0);};
-document.querySelector('#side').onclick=()=>{camera.position.set(8.8,3.05,0);controls.target.set(0,1.55,0);};
+document.querySelector('#front').onclick=()=>{camera.position.set(0,2.85,5.0);controls.target.set(0,2.76,0);};
+document.querySelector('#side').onclick=()=>{camera.position.set(5.0,2.85,0);controls.target.set(0,2.76,0);};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
 </script>
