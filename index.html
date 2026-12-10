@@ -140,7 +140,9 @@ function makeFighter(color,x,z){
  const gear=new THREE.Group();arms[1].add(gear);gear.position.set(.10,-.86,.12);
  const shieldGear=new THREE.Group();arms[0].add(shieldGear);shieldGear.position.set(-.08,-.84,.12);
  const swordMat=material(0xdce7ee,.35),goldMat=material(0xe2ad42,.45),shieldMat=material(color,.55),woodMat=material(0x79502d);
+ let bowString=null;
  function buildGear(kind){
+  bowString=null;
   while(gear.children.length){const obj=gear.children[0];gear.remove(obj);}
   // Put the weapon grip at the fighter's right hand instead of beside the body.
   const hand=new THREE.Group();gear.add(hand);
@@ -159,7 +161,9 @@ function makeFighter(color,x,z){
   }else if(kind==='bow'){
    const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.32,8),woodMat);grip.position.y=.05;hand.add(grip);
    const arc=new THREE.Mesh(new THREE.TorusGeometry(.53,.055,8,20,Math.PI),goldMat);arc.position.set(0,.48,0);arc.rotation.z=Math.PI/2;hand.add(arc);
-   const string=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.02,6),swordMat);string.position.set(0,.48,.015);hand.add(string);
+   bowString=new THREE.Group();bowString.position.set(0,.48,.015);hand.add(bowString);
+   const string=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.02,6),swordMat);bowString.add(string);
+   const nock=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),goldMat);nock.position.set(0,0,.025);bowString.add(nock);
   }else if(kind==='staff'){
    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,1.45,10),woodMat);pole.position.y=.28;hand.add(pole);
    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x087caa,emissiveIntensity:1.2,roughness:.25}));orb.position.y=1.08;hand.add(orb);
@@ -175,7 +179,7 @@ function makeFighter(color,x,z){
  let gearKind='sword';buildGear(gearKind);
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x202b2c,transparent:true,opacity:.22}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;root.add(shadow);
- return {root,arms,legs,shadow,gear,shieldGear,torso,head,suit,buildGear,gearKind,walking:false,blocking:false,jump:0,jumpV:0,hp:100,hitTime:0,hurtTime:0,hitCooldown:0,throwCooldown:0,shootTime:0};
+ return {root,arms,legs,shadow,gear,shieldGear,torso,head,suit,buildGear,gearKind,bowString:null,walking:false,blocking:false,jump:0,jumpV:0,hp:100,hitTime:0,hurtTime:0,hitCooldown:0,throwCooldown:0,shootTime:0};
 }
 const players={red:makeFighter(0xd9363e,-5,1),blue:makeFighter(0x2868df,5,-1)};
 const held={red:{},blue:{}};
@@ -188,7 +192,7 @@ function updateEffects(){for(let i=effects.length-1;i>=0;i--){const e=effects[i]
 function updateHud(n){const p=players[n];document.getElementById(n+'Text').textContent=Math.max(0,Math.ceil(p.hp));document.getElementById(n+'Bar').style.width=Math.max(0,p.hp)+'%';}
 function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=18;
  if(p.root.position.distanceTo(other.root.position)<2.9){const blocked=other.blocking&&other.gearKind==='sword';const power={sword:12,hammer:18,axe:16,spear:14,staff:11};const baseDamage=power[p.gearKind]||12;const damage=blocked?Math.ceil(baseDamage*.2):baseDamage;other.hp=Math.max(0,other.hp-damage);other.hurtTime=blocked?4:16;burst(other.root.position.clone().add(new THREE.Vector3(0,1.55,.55)),blocked?0x7dd3fc:0xffd166,blocked?14:9);updateHud(n==='red'?'blue':'red');if(other.hp<=0)finishGame(n);}}
-function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;p.shootTime=16;
+function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;p.shootTime=22;
  const arrowGroup=new THREE.Group();
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.9,8),material(0x8b5a2b));shaft.rotation.x=Math.PI/2;shaft.position.z=.05;arrowGroup.add(shaft);
  const tip=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,8),material(0xcbd5e1,.35));tip.rotation.x=-Math.PI/2;tip.position.z=-.48;arrowGroup.add(tip);
@@ -225,7 +229,7 @@ document.querySelectorAll('[data-block]').forEach(b=>{const p=players[b.dataset.
 document.querySelectorAll('[data-hit]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();hit(b.dataset.hit)}));
 document.querySelectorAll('[data-throw]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwThing(b.dataset.throw)}));
 document.querySelectorAll('[data-fire]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwFireball(b.dataset.fire)}));
-document.querySelectorAll('[data-gear]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const p=players[b.dataset.gear];p.gearKind=b.dataset.kind;p.buildGear(p.gearKind)}));
+document.querySelectorAll('[data-gear]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const p=players[b.dataset.gear];p.gearKind=b.dataset.kind;p.buildGear(p.gearKind);p.bowString=p.gearKind==='bow'?p.gear.children[0]?.children[1]||null:null}));
 function update(){
  if(gameOver)return;
  // Blue is controlled by the computer: it follows Red and attacks when close.
@@ -269,10 +273,13 @@ function animate(){requestAnimationFrame(animate);update();updateEffects();updat
   p.head.rotation.z=p.hurtTime>0?-.18:Math.sin(tick+offset)*.035;
   p.suit.emissive.setHex(p.hurtTime>0?0x661111:0x000000);
   p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;
-  p.arms[0].rotation.x=block?-.35:-wave*.8;
+  const bowDraw=p.gearKind==='bow'&&p.shootTime>0?(p.shootTime>10?(22-p.shootTime)/12:p.shootTime/10):0;
+  p.arms[0].rotation.x=block?-.35:(p.gearKind==='bow'&&p.shootTime>0?-.45-bowDraw*.55:-wave*.8);
+  p.arms[0].rotation.z=p.gearKind==='bow'&&p.shootTime>0?.22+bowDraw*.18:0;
   p.arms[1].rotation.x=p.shootTime>0?-.9:p.hitTime>0?chopAngle:wave*.8;
   p.arms[1].rotation.y=0;p.arms[1].rotation.z=p.hitTime>0?-.18:0;
   p.gear.rotation.set(p.shootTime>0?-.35:p.hitTime>0?chopAngle:0,0,0);
+  if(p.bowString){p.bowString.position.z=.015+bowDraw*.38;p.bowString.scale.y=1-bowDraw*.08;}
   p.arms[0].rotation.z=block?-1.15:(p.hitTime>0?.12:-wave*.12);
   p.shieldGear.rotation.x=block?-.28+Math.sin(tick*12)*.035:0;
   p.shieldGear.rotation.z=block?Math.sin(tick*8)*.045:0;
@@ -302,7 +309,7 @@ function animate(){requestAnimationFrame(animate);update();updateEffects();updat
  }
  renderer.render(scene,camera);
 }
-function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hurtTime=0;players[n].blocking=false;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].shootTime=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
+function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hurtTime=0;players[n].blocking=false;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].shootTime=0;players[n].gearKind='sword';players[n].buildGear('sword');players[n].bowString=null;held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
 document.getElementById('reset').addEventListener('click',resetGame);
 document.getElementById('playAgain').addEventListener('click',resetGame);
 animate();
