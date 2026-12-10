@@ -31,11 +31,11 @@ button{border:0;border-radius:9px;min-height:42px;background:#475569;color:white
 <div class="hud"><div class="team red">RED TEAM · <span id="redText">100</span> HP<div class="health"><div id="redBar" class="fill"></div></div></div><div class="team blue">BLUE TEAM · <span id="blueText">100</span> HP<div class="health"><div id="blueBar" class="fill"></div></div></div></div>
 <div class="arena"><canvas id="arena" width="960" height="540" aria-label="Three-dimensional red and blue fighters in a rocky arena"></canvas></div>
 <div class="controls">
-<section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="red">HIT</button><button data-block="red">BLOCK</button><button data-throw="red">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="red" data-kind="sword">SWORD + SHIELD</button><button data-gear="red" data-kind="hammer">HAMMER</button><button data-gear="red" data-kind="axe">BATTLE AXE</button><button data-gear="red" data-kind="spear">SPEAR</button><button data-gear="red" data-kind="staff">MAGIC STAFF</button></div></section>
-<section class="pad"><strong class="blue">BLUE AI</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="blue">HIT</button><button data-throw="blue">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="blue" data-kind="sword">SWORD + SHIELD</button><button data-gear="blue" data-kind="hammer">HAMMER</button><button data-gear="blue" data-kind="axe">BATTLE AXE</button><button data-gear="blue" data-kind="spear">SPEAR</button><button data-gear="blue" data-kind="staff">MAGIC STAFF</button></div></section>
+<section class="pad"><strong class="red">RED PLAYER</strong><div class="padgrid"><span class="empty"></span><button data-p="red" data-d="up">▲</button><button data-p="red" data-d="left">◀</button><button data-p="red" data-d="down">▼</button><button data-p="red" data-d="right">▶</button></div><button class="jump-button" data-jump="red">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="red">HIT</button><button data-block="red">BLOCK</button><button data-throw="red">SHOOT ARROW</button><button data-fire="red">FIREBALL</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="red" data-kind="sword">SWORD + SHIELD</button><button data-gear="red" data-kind="hammer">HAMMER</button><button data-gear="red" data-kind="axe">BATTLE AXE</button><button data-gear="red" data-kind="spear">SPEAR</button><button data-gear="red" data-kind="staff">MAGIC STAFF</button><button data-gear="red" data-kind="bow">BOW</button></div></section>
+<section class="pad"><strong class="blue">BLUE AI</strong><div class="padgrid"><span class="empty"></span><button data-p="blue" data-d="up">▲</button><button data-p="blue" data-d="left">◀</button><button data-p="blue" data-d="down">▼</button><button data-p="blue" data-d="right">▶</button></div><button class="jump-button" data-jump="blue">JUMP</button><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-hit="blue">HIT</button><button data-throw="blue">SHOOT ARROW</button></div><div class="padgrid" style="grid-template-columns:1fr 1fr;grid-template-rows:42px"><button data-gear="blue" data-kind="sword">SWORD + SHIELD</button><button data-gear="blue" data-kind="hammer">HAMMER</button><button data-gear="blue" data-kind="axe">BATTLE AXE</button><button data-gear="blue" data-kind="spear">SPEAR</button><button data-gear="blue" data-kind="staff">MAGIC STAFF</button><button data-gear="blue" data-kind="bow">BOW</button></div></section>
 </div>
 <div class="actions"><button class="reset" id="reset">Reset game</button></div>
-<p class="note">Choose from five weapons: sword + shield, hammer, battle axe, spear, or magic staff. Hold BLOCK with the sword and shield to reduce incoming damage. Red: WASD, F/G, hold H to block.</p>
+<p class="note">Choose from six weapons, including a bow. Use SHOOT ARROW with the bow, or FIREBALL for a magical shot. Hold BLOCK with the sword and shield to reduce incoming damage. Red: WASD, F/G, T for fireball, hold H to block.</p>
 </main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -156,6 +156,10 @@ function makeFighter(color,x,z){
    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.65,8),woodMat);shaft.position.y=.38;hand.add(shaft);
    const point=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,8),swordMat);point.position.y=1.43;hand.add(point);
    const collar=new THREE.Mesh(new THREE.TorusGeometry(.09,.025,6,10),goldMat);collar.position.y=1.2;hand.add(collar);
+  }else if(kind==='bow'){
+   const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.32,8),woodMat);grip.position.y=.05;hand.add(grip);
+   const arc=new THREE.Mesh(new THREE.TorusGeometry(.53,.055,8,20,Math.PI),goldMat);arc.position.set(0,.48,0);arc.rotation.z=Math.PI/2;hand.add(arc);
+   const string=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.02,6),swordMat);string.position.set(0,.48,.015);hand.add(string);
   }else if(kind==='staff'){
    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,1.45,10),woodMat);pole.position.y=.28;hand.add(pole);
    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,1),new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x087caa,emissiveIntensity:1.2,roughness:.25}));orb.position.y=1.08;hand.add(orb);
@@ -171,7 +175,7 @@ function makeFighter(color,x,z){
  let gearKind='sword';buildGear(gearKind);
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x202b2c,transparent:true,opacity:.22}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;root.add(shadow);
- return {root,arms,legs,shadow,gear,shieldGear,torso,head,suit,buildGear,gearKind,walking:false,blocking:false,jump:0,jumpV:0,hp:100,hitTime:0,hurtTime:0,hitCooldown:0,throwCooldown:0};
+ return {root,arms,legs,shadow,gear,shieldGear,torso,head,suit,buildGear,gearKind,walking:false,blocking:false,jump:0,jumpV:0,hp:100,hitTime:0,hurtTime:0,hitCooldown:0,throwCooldown:0,shootTime:0};
 }
 const players={red:makeFighter(0xd9363e,-5,1),blue:makeFighter(0x2868df,5,-1)};
 const held={red:{},blue:{}};
@@ -184,7 +188,7 @@ function updateEffects(){for(let i=effects.length-1;i>=0;i--){const e=effects[i]
 function updateHud(n){const p=players[n];document.getElementById(n+'Text').textContent=Math.max(0,Math.ceil(p.hp));document.getElementById(n+'Bar').style.width=Math.max(0,p.hp)+'%';}
 function hit(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.hitCooldown>0||p.hp<=0||other.hp<=0)return;p.hitCooldown=32;p.hitTime=18;
  if(p.root.position.distanceTo(other.root.position)<2.9){const blocked=other.blocking&&other.gearKind==='sword';const power={sword:12,hammer:18,axe:16,spear:14,staff:11};const baseDamage=power[p.gearKind]||12;const damage=blocked?Math.ceil(baseDamage*.2):baseDamage;other.hp=Math.max(0,other.hp-damage);other.hurtTime=blocked?4:16;burst(other.root.position.clone().add(new THREE.Vector3(0,1.55,.55)),blocked?0x7dd3fc:0xffd166,blocked?14:9);updateHud(n==='red'?'blue':'red');if(other.hp<=0)finishGame(n);}}
-function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;
+function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=42;p.shootTime=16;
  const arrowGroup=new THREE.Group();
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.9,8),material(0x8b5a2b));shaft.rotation.x=Math.PI/2;shaft.position.z=.05;arrowGroup.add(shaft);
  const tip=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,8),material(0xcbd5e1,.35));tip.rotation.x=-Math.PI/2;tip.position.z=-.48;arrowGroup.add(tip);
@@ -192,9 +196,22 @@ function throwThing(n){const p=players[n],other=players[n==='red'?'blue':'red'];
  const start=p.root.position.clone();start.y+=1.75;arrowGroup.position.copy(start);
  const target=other.root.position.clone();target.y+=1.35;const direction=target.sub(start).normalize();
  arrowGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
- scene.add(arrowGroup);projectiles.push({mesh:arrowGroup,direction,owner:n,life:90});
+ scene.add(arrowGroup);projectiles.push({mesh:arrowGroup,direction,owner:n,life:90,kind:'arrow',speed:.34,damage:12});
 }
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k){held[n][d]=true;e.preventDefault()}if(k==='f')hit('red');if(k==='g')throwThing('red');if(k==='l')hit('blue');if(k==='k')throwThing('blue');if(k==='r')jump('red');if(k==='o')jump('blue');if(k==='h'&&players.red.gearKind==='sword')players.red.blocking=true});
+function throwFireball(n){const p=players[n],other=players[n==='red'?'blue':'red'];if(p.throwCooldown>0||p.hp<=0||other.hp<=0)return;p.throwCooldown=48;p.shootTime=18;
+ const fire=new THREE.Group();
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.24,14,12),new THREE.MeshStandardMaterial({color:0xff7a18,emissive:0xff3b08,emissiveIntensity:2.2,roughness:.3}));fire.add(orb);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),new THREE.MeshBasicMaterial({color:0xffa12b,transparent:true,opacity:.28}));fire.add(glow);
+ const start=p.root.position.clone();start.y+=1.72;fire.position.copy(start);
+ const target=other.root.position.clone();target.y+=1.35;const direction=target.sub(start).normalize();fire.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);scene.add(fire);
+ projectiles.push({mesh:fire,direction,owner:n,life:90,kind:'fireball',speed:.25,damage:15});
+}
+function updateProjectiles(){for(let i=projectiles.length-1;i>=0;i--){const q=projectiles[i],target=players[q.owner==='red'?'blue':'red'];q.mesh.position.addScaledVector(q.direction,q.speed);q.life--;if(q.kind==='fireball')q.mesh.rotation.z+=.12;
+ if(target.hp>0&&q.mesh.position.distanceTo(target.root.position.clone().add(new THREE.Vector3(0,1.35,0)))<.82){target.hp=Math.max(0,target.hp-q.damage);target.hurtTime=12;burst(q.mesh.position.clone(),q.kind==='fireball'?0xff7626:0xffd166,q.kind==='fireball'?18:10);updateHud(q.owner==='red'?'blue':'red');if(target.hp<=0)finishGame(q.owner);q.life=0;}
+ if(q.life<=0){scene.remove(q.mesh);q.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});projectiles.splice(i,1);}
+ }}
+
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k){held[n][d]=true;e.preventDefault()}if(k==='f')hit('red');if(k==='g')throwThing('red');if(k==='t')throwFireball('red');if(k==='l')hit('blue');if(k==='k')throwThing('blue');if(k==='r')jump('red');if(k==='o')jump('blue');if(k==='h'&&players.red.gearKind==='sword')players.red.blocking=true});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();for(const n of ['red','blue'])for(const d in keyMap[n])if(keyMap[n][d]===k)held[n][d]=false;if(k==='h')players.red.blocking=false});
 window.addEventListener('blur',()=>{held.red={};held.blue={}});
 document.querySelectorAll('[data-p][data-d]').forEach(b=>{
@@ -207,6 +224,7 @@ document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('pointerd
 document.querySelectorAll('[data-block]').forEach(b=>{const p=players[b.dataset.block];const down=e=>{e.preventDefault();if(p.gearKind==='sword')p.blocking=true};const up=e=>{e.preventDefault();p.blocking=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)});
 document.querySelectorAll('[data-hit]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();hit(b.dataset.hit)}));
 document.querySelectorAll('[data-throw]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwThing(b.dataset.throw)}));
+document.querySelectorAll('[data-fire]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();throwFireball(b.dataset.fire)}));
 document.querySelectorAll('[data-gear]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const p=players[b.dataset.gear];p.gearKind=b.dataset.kind;p.buildGear(p.gearKind)}));
 function update(){
  if(gameOver)return;
@@ -228,20 +246,22 @@ function update(){
   const len=Math.hypot(dx,dz);if(len>0){dx/=len;dz/=len;p.root.position.x+=dx*.105;p.root.position.z+=dz*.105}
   p.root.position.x=THREE.MathUtils.clamp(p.root.position.x,-18,18);p.root.position.z=THREE.MathUtils.clamp(p.root.position.z,-11,11);
   p.walking=len>0||(n==='blue'&&aiDistance>2.25&&blue.hp>0&&red.hp>0);
-  if(p.hitTime>0)p.hitTime--;if(p.hurtTime>0)p.hurtTime--;if(p.hitCooldown>0)p.hitCooldown--;if(p.throwCooldown>0)p.throwCooldown--;
+  if(p.hitTime>0)p.hitTime--;if(p.shootTime>0)p.shootTime--;if(p.hurtTime>0)p.hurtTime--;if(p.hitCooldown>0)p.hitCooldown--;if(p.throwCooldown>0)p.throwCooldown--;
   if(p.jumpV!==0||p.jump>0){p.jump+=p.jumpV;p.jumpV-=.012;if(p.jump<=0){p.jump=0;p.jumpV=0}}
   p.root.position.y=p.jump;p.shadow.scale.setScalar(1-p.jump*.8);
  }
 }
-function blockingScale(blocking,t){return blocking?1+Math.sin(t*10)*.025:1;}\nlet tick=0;
-function animate(){requestAnimationFrame(animate);update();updateEffects();tick+=.12;
+function blockingScale(blocking,t){return blocking?1+Math.sin(t*10)*.025:1;}
+let tick=0;
+function animate(){requestAnimationFrame(animate);update();updateEffects();updateProjectiles();tick+=.12;
  for(const n of ['red','blue']){
   const p=players[n],offset=n==='blue'?Math.PI:0;
   const wave=p.walking?Math.sin(tick*1.8+offset)*.62:Math.sin(tick+offset)*.035;
   const bounce=p.walking?Math.abs(Math.sin(tick*1.8+offset))*.09:Math.sin(tick*2+offset)*.025;
   const phase=p.hitTime>0?1-p.hitTime/18:0;
   const chop=phase<.68?phase/.68:1-(phase-.68)/.32;
-  const chopAngle=p.hitTime>0?(-.32+Math.max(0,chop)*2.35):0;
+  const swingPower={sword:2.35,hammer:1.75,axe:2.05,spear:1.35,staff:1.5,bow:.65};
+  const chopAngle=p.hitTime>0?(-.32+Math.max(0,chop)*(swingPower[p.gearKind]||2.35)):0;
   const block=p.blocking&&p.gearKind==='sword';
   p.root.position.y=p.jump+bounce;
   p.root.rotation.z=p.hurtTime>0?Math.sin(p.hurtTime*.7)*.12:(p.walking?Math.sin(tick*1.8+offset)*.025:0);
@@ -250,9 +270,9 @@ function animate(){requestAnimationFrame(animate);update();updateEffects();tick+
   p.suit.emissive.setHex(p.hurtTime>0?0x661111:0x000000);
   p.legs[0].rotation.x=wave;p.legs[1].rotation.x=-wave;
   p.arms[0].rotation.x=block?-.35:-wave*.8;
-  p.arms[1].rotation.x=p.hitTime>0?chopAngle:wave*.8;
+  p.arms[1].rotation.x=p.shootTime>0?-.9:p.hitTime>0?chopAngle:wave*.8;
   p.arms[1].rotation.y=0;p.arms[1].rotation.z=p.hitTime>0?-.18:0;
-  p.gear.rotation.set(p.hitTime>0?chopAngle:0,0,0);
+  p.gear.rotation.set(p.shootTime>0?-.35:p.hitTime>0?chopAngle:0,0,0);
   p.arms[0].rotation.z=block?-1.15:(p.hitTime>0?.12:-wave*.12);
   p.shieldGear.rotation.x=block?-.28+Math.sin(tick*12)*.035:0;
   p.shieldGear.rotation.z=block?Math.sin(tick*8)*.045:0;
@@ -282,7 +302,7 @@ function animate(){requestAnimationFrame(animate);update();updateEffects();tick+
  }
  renderer.render(scene,camera);
 }
-function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hurtTime=0;players[n].blocking=false;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
+function resetGame(){gameOver=false;endScreen.classList.remove('show');players.red.root.position.set(-5,0,1);players.blue.root.position.set(5,0,-1);for(const n of ['red','blue']){players[n].hp=100;players[n].jump=0;players[n].jumpV=0;players[n].hitTime=0;players[n].hurtTime=0;players[n].blocking=false;players[n].hitCooldown=0;players[n].throwCooldown=0;players[n].shootTime=0;players[n].gearKind='sword';players[n].buildGear('sword');held[n]={};document.getElementById(n+'Text').textContent='100';document.getElementById(n+'Bar').style.width='100%'}}
 document.getElementById('reset').addEventListener('click',resetGame);
 document.getElementById('playAgain').addEventListener('click',resetGame);
 animate();
